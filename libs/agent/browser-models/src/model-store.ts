@@ -114,7 +114,7 @@ export class ModelStore {
 
   /**
    * Checks every registered model. Call it when you show a model list: it loads each
-   * engine's library (WebLLM, transformers.js) to ask its cache.
+   * engine's library (WebLLM, transformers.js) or its own storage (LiteRT-LM) to ask for the files.
    */
   async refreshModels(): Promise<void> {
     const models = await Promise.all(

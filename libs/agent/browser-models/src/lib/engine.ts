@@ -3,6 +3,7 @@ export enum EngineKind {
   PromptApi = 'prompt-api',
   WebLlm = 'web-llm',
   TransformersJs = 'transformers',
+  LiteRtLm = 'litert-lm',
 }
 
 /** Whether a model can be used right now, needs a download first, or cannot run on this device. */
@@ -35,7 +36,7 @@ export interface GenerateRequest {
 
 /**
  * How freely the model picks its words, from always the likeliest word to very varied. These
- * are the levels of the Prompt API; WebLLM and transformers.js turn them into a temperature.
+ * are the levels of the Prompt API; the other engines turn them into a temperature.
  */
 export type Sampling =
   | 'most-predictable'
@@ -46,7 +47,7 @@ export type Sampling =
   | 'creative'
   | 'most-creative';
 
-/** The temperature WebLLM and transformers.js use for each sampling level. */
+/** The temperature WebLLM, transformers.js and LiteRT-LM use for each sampling level. */
 export const SAMPLING_TEMPERATURE: Readonly<Record<Sampling, number>> = {
   'most-predictable': 0,
   predictable: 0.2,

@@ -9,24 +9,38 @@ export interface FileCache {
   delete(key: string): Promise<boolean>;
 }
 
+/** A `FileCache` that also hands out the stored file itself, without reading it. */
+export interface OpfsCache extends FileCache {
+  file(key: string): Promise<File | undefined>;
+}
+
 export function opfsCache(
   directoryName = 'soverius-transformers',
   root: () => Promise<FileSystemDirectoryHandle> = () =>
     navigator.storage.getDirectory(),
-): FileCache {
+): OpfsCache {
   const directory = async () =>
     (await root()).getDirectoryHandle(directoryName, { create: true });
 
+  async function file(key: string): Promise<File | undefined> {
+    try {
+      const handle = await (
+        await directory()
+      ).getFileHandle(await fileName(key));
+      const stored = await handle.getFile();
+      // A write commits on close: a download cut off by a closed tab leaves an empty file.
+      return stored.size > 0 ? stored : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   return {
+    file,
+
     async match(key) {
-      try {
-        const handle = await (
-          await directory()
-        ).getFileHandle(await fileName(key));
-        return new Response(await handle.getFile());
-      } catch {
-        return undefined;
-      }
+      const stored = await file(key);
+      return stored && new Response(stored);
     },
 
     async put(key, response) {

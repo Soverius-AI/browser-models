@@ -20,11 +20,12 @@ for await (const part of engine.generate({ messages: history })) {
 history.push({ role: 'assistant', content: answer });
 ```
 
-| Engine          | Text from           | `usage`                                | `reason: 'length'`        |
-| --------------- | ------------------- | -------------------------------------- | ------------------------- |
-| Prompt API      | `promptStreaming()` | `totalTokens` (`session.contextUsage`) | never                     |
-| WebLLM          | OpenAI-style chunks | all three (`include_usage`)            | `finish_reason: 'length'` |
-| transformers.js | `TextStreamer`      | all three (its tokenizer)              | `maxOutputTokens` reached |
+| Engine          | Text from                | `usage`                                | `reason: 'length'`                               |
+| --------------- | ------------------------ | -------------------------------------- | ------------------------------------------------ |
+| Prompt API      | `promptStreaming()`      | `totalTokens` (`session.contextUsage`) | never                                            |
+| WebLLM          | OpenAI-style chunks      | all three (`include_usage`)            | `finish_reason: 'length'`                        |
+| transformers.js | `TextStreamer`           | all three (its tokenizer)              | `maxOutputTokens` reached                        |
+| LiteRT-LM       | `sendMessageStreaming()` | all three (benchmark info)             | `maxOutputTokens` reached or the context is full |
 
 ## Thinking
 

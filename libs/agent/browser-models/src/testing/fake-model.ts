@@ -74,7 +74,8 @@ export class FakeModel {
   async *reply(): AsyncGenerator<string> {
     this.stopped = false;
     yield 'Hel';
-    await new Promise((resolve) => setTimeout(resolve));
+    // Long enough for a stop to reach a model in a worker, also on a busy machine.
+    await new Promise((resolve) => setTimeout(resolve, 10));
     if (!this.stopped) yield 'lo';
   }
 }

@@ -14,7 +14,7 @@ flowchart TB
   agui["3 · AG-UI agent<br/>@soverius-ai/browser-models-agui"]
   tools["2 · tool calling<br/>@soverius-ai/browser-models-tools"]
   core["1 · engines<br/>@soverius-ai/browser-models"]
-  libs["Prompt API · WebLLM · transformers.js"]
+  libs["Prompt API · WebLLM · transformers.js · LiteRT-LM"]
   app --> fw
   app -.->|ToolCallingAgent, no AG-UI| tools
   app -.->|chat, no AG-UI| core
@@ -41,6 +41,7 @@ flowchart TB
 | Prompt API      | `PromptApiEngine`      | Chrome (Gemini Nano), Edge (Phi-4-mini) | the browser                |
 | WebLLM          | `WebLlmEngine`         | WebGPU, in a Web Worker                 | Cache API (default) · OPFS |
 | transformers.js | `TransformersJsEngine` | WebGPU or WASM                          | Cache API (default) · OPFS |
+| LiteRT-LM       | `LiteRtLmEngine`       | WebGPU (Gemma `.litertlm`)              | OPFS                       |
 
 ## Install
 
@@ -51,6 +52,7 @@ pnpm add @soverius-ai/browser-models-agui                # AG-UI agent
 pnpm add @ag-ui/client zod                               # only without CopilotKit
 pnpm add @mlc-ai/web-llm                                 # only for WebLlmEngine
 pnpm add @huggingface/transformers                       # only for TransformersJsEngine
+pnpm add @litert-lm/core                                 # only for LiteRtLmEngine
 ```
 
 Each snippet below is a whole `main.ts`: it runs as it is in Chrome with Gemini Nano, and in CI against a scripted model.

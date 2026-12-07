@@ -1,11 +1,12 @@
 # @soverius-ai/browser-models
 
-Run language models in the browser with one engine interface: the Chrome/Edge Prompt API, WebLLM and transformers.js. No AG-UI, no dependencies.
+Run language models in the browser with one engine interface: the Chrome/Edge Prompt API, WebLLM, transformers.js and LiteRT-LM. No AG-UI, no dependencies.
 
 ```bash
 pnpm add @soverius-ai/browser-models
 pnpm add @mlc-ai/web-llm            # only for WebLlmEngine
 pnpm add @huggingface/transformers  # only for TransformersJsEngine
+pnpm add @litert-lm/core            # only for LiteRtLmEngine
 ```
 
 ```ts
@@ -21,7 +22,7 @@ if ((await engine.availability()) !== 'unavailable') {
 }
 ```
 
-Entries: `.`, `/prompt-api`, `/web-llm`, `/web-llm/worker`, `/transformers`, `/engines` (all three, by `EngineKind`).
+Entries: `.`, `/prompt-api`, `/web-llm`, `/web-llm/worker`, `/transformers`, `/litert-lm`, `/litert-lm/worker`, `/engines` (all four, by `EngineKind`).
 
 | Package                                                 | For                                             |
 | ------------------------------------------------------- | ----------------------------------------------- |

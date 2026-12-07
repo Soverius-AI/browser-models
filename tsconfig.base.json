@@ -45,6 +45,12 @@
       "@soverius-ai/browser-models/transformers": [
         "./libs/agent/browser-models/src/transformers.ts"
       ],
+      "@soverius-ai/browser-models/litert-lm": [
+        "./libs/agent/browser-models/src/litert-lm.ts"
+      ],
+      "@soverius-ai/browser-models/litert-lm/worker": [
+        "./libs/agent/browser-models/src/litert-lm-worker.ts"
+      ],
       "@soverius-ai/example-shared": ["./libs/examples/shared/src/index.ts"],
       "@soverius-ai/browser-models-tools/webmcp": [
         "./libs/agent/browser-models-tools/src/webmcp.ts"

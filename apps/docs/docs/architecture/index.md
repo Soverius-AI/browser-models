@@ -27,19 +27,19 @@ flowchart TB
   engines -.->|implement Engine| core
   agui --> aguiLibs["@ag-ui/client · @ag-ui/core · rxjs"]
   tools --> toolLibs["jsonrepair · @cfworker/json-schema"]
-  engines --> engineLibs["@mlc-ai/web-llm · @huggingface/transformers<br/>imported on first use"]
+  engines --> engineLibs["@mlc-ai/web-llm · @huggingface/transformers · @litert-lm/core<br/>imported on first use"]
 ```
 
 ## Packages
 
 | Layer | Package                             | Contains                                                                | Dependencies                                                      | Bundle with the layers below (gzip) |
 | ----- | ----------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------- |
-| 1     | `@soverius-ai/browser-models`       | `Engine`, three engines, `Models`, `ModelStore`, parser, tool types     | none; engine libraries are optional peers                         | 2.1–5.2 KB                          |
+| 1     | `@soverius-ai/browser-models`       | `Engine`, four engines, `Models`, `ModelStore`, parser, tool types      | none; engine libraries are optional peers                         | 2.1–6.5 KB                          |
 | 2     | `@soverius-ai/browser-models-tools` | `ToolCalling`, `ToolCallingAgent`, repair, checks, MCP, WebMCP, gen. UI | `jsonrepair`, `@cfworker/json-schema`; `/copilotkit`: AG-UI peers | 16.3 KB (`ToolCallingAgent`)        |
 | 3     | `@soverius-ai/browser-models-agui`  | `BrowserModelsAgent`, `AgentRun`, compaction, `AgentEvents`             | peers: `@ag-ui/client`, `@ag-ui/core` 1.x, `rxjs` 7               | 6.9 KB without tools, 21.4 KB with  |
 | –     | `-angular`, `-react`, `-vue`        | model state and devtools for the framework                              | the framework                                                     | –                                   |
 
-Sizes: the published packages bundled with esbuild, minified and gzipped, AG-UI not counted (CopilotKit brings it; bundled it adds about 76 KB). Layer 1: the Prompt API engine and `ModelStore` (2.1 KB) up to all three engines (5.2 KB); `ToolCallingAgent` on the Prompt API engine 16.3 KB; the AG-UI agent on it 6.9 KB, with `ToolCalling` 21.4 KB. `/mcp` adds 1.5 KB, `/copilotkit` 1.8 KB, `/webmcp` 0.4 KB. AG-UI and `rxjs` are peers, so the agent uses the app's copy, the one CopilotKit brings ([npm note](../agent/index.md)). The packages ship minified (esbuild); their type declarations keep the doc comments.
+Sizes: the published packages bundled with esbuild, minified and gzipped, AG-UI not counted (CopilotKit brings it; bundled it adds about 76 KB). Layer 1: the Prompt API engine and `ModelStore` (2.1 KB) up to all four engines (6.5 KB); `ToolCallingAgent` on the Prompt API engine 16.3 KB; the AG-UI agent on it 6.9 KB, with `ToolCalling` 21.4 KB. `/mcp` adds 1.5 KB, `/copilotkit` 1.8 KB, `/webmcp` 0.4 KB. AG-UI and `rxjs` are peers, so the agent uses the app's copy, the one CopilotKit brings ([npm note](../agent/index.md)). The packages ship minified (esbuild); their type declarations keep the doc comments.
 
 ## Rules
 
@@ -48,7 +48,7 @@ Sizes: the published packages bundled with esbuild, minified and gzipped, AG-UI 
 | a layer imports only the layers below it                         | Nx tags `type:core` ← `type:tools` ← `type:agent`, checked by lint                                                                      |
 | the core needs no engine library                                 | a plain chat stays small                                                                                                                |
 | each engine has its own entry point                              | an app installs only the engine libraries it uses; Vite fails on missing ones                                                           |
-| engine libraries are imported on first use                       | WebLLM and transformers.js are not in the initial bundle; WebLLM runs in the package's worker                                           |
+| engine libraries are imported on first use                       | WebLLM, transformers.js and LiteRT-LM are not in the initial bundle; WebLLM and LiteRT-LM run in the package's workers                  |
 | the app picks the model; nothing falls back                      | `availability()` tells, the app decides ([Choose an engine](../engines/index.md))                                                       |
 | tool calling needs no agent                                      | `ToolCallingAgent` runs on an engine, no AG-UI; the tool types are in the core ([ToolCallingAgent](../tools/index.md#toolcallingagent)) |
 | tool calling and compaction are plug-ins (`tools`, `compaction`) | replace them with your own: [Custom Tools](../tools/custom.md), [Compaction](../agent/compaction.md#your-own-algorithm)                 |

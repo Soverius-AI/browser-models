@@ -38,8 +38,9 @@ if ((await engine.availability()) === 'unavailable') {
 | `PromptApiEngine`      | `/prompt-api`   | `EngineKind.PromptApi`      | `prompt-api`              | yes (`responseConstraint`)         | no         |
 | `WebLlmEngine`         | `/web-llm`      | `EngineKind.WebLlm`         | `web-llm:<model id>`      | yes (`response_format`)            | yes        |
 | `TransformersJsEngine` | `/transformers` | `EngineKind.TransformersJs` | `transformers:<model id>` | no                                 | yes        |
+| `LiteRtLmEngine`       | `/litert-lm`    | `EngineKind.LiteRtLm`       | `litert-lm:<model>`       | no                                 | yes        |
 
-Import each engine from its own entry: then only its library has to be installed. WebLLM and transformers.js are imported on first use, so they are not in the initial bundle.
+Import each engine from its own entry: then only its library has to be installed. WebLLM, transformers.js and LiteRT-LM are imported on first use, so they are not in the initial bundle.
 
 ## Is the Prompt API there?
 
@@ -67,13 +68,14 @@ const engine =
 
 ## Bundle cost per entry
 
-| Import                                      | App JS (gzip) | Built, downloaded on load                                         | Needs installed             |
-| ------------------------------------------- | ------------- | ----------------------------------------------------------------- | --------------------------- |
-| `PromptApiEngine` from `/prompt-api`        | 1.4 KB        | none                                                              | none                        |
-| `TransformersJsEngine` from `/transformers` | 3.1 KB        | transformers.js 160 KB, ONNX Runtime wasm 6.4 MB                  | `@huggingface/transformers` |
-| `WebLlmEngine` from `/web-llm`              | 2.4 KB        | WebLLM worker 2.1 MB (in-page WebLLM 2.1 MB with `worker: false`) | `@mlc-ai/web-llm`           |
-| `Engines.create` from `/engines`            | 4.6 KB        | all of the above                                                  | both                        |
-| `PromptApiEngine` from `/engines`           | 1.4 KB        | none, but the ONNX wasm (6.4 MB) lands in `dist`                  | both                        |
+| Import                                      | App JS (gzip) | Built, downloaded on load                                                                     | Needs installed             |
+| ------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------- | --------------------------- |
+| `PromptApiEngine` from `/prompt-api`        | 1.4 KB        | none                                                                                          | none                        |
+| `TransformersJsEngine` from `/transformers` | 3.1 KB        | transformers.js 160 KB, ONNX Runtime wasm 6.4 MB                                              | `@huggingface/transformers` |
+| `WebLlmEngine` from `/web-llm`              | 2.4 KB        | WebLLM worker 2.1 MB (in-page WebLLM 2.1 MB with `worker: false`)                             | `@mlc-ai/web-llm`           |
+| `LiteRtLmEngine` from `/litert-lm`          | 4.4 KB        | LiteRT-LM worker 16 KB (in-page 14 KB with `worker: false`), its wasm (8–12 MB) from jsDelivr | `@litert-lm/core`           |
+| `Engines.create` from `/engines`            | 6.9 KB        | all of the above                                                                              | all three                   |
+| `PromptApiEngine` from `/engines`           | 1.4 KB        | none, but the ONNX wasm (6.4 MB) lands in `dist`                                              | all three                   |
 
 Vite 8 app build, minified, all sizes gzip. One engine: import it from its own entry. `/engines`: only when the kind is picked at run time. With the `onnxruntime-web-use-extern-wasm` condition ([transformers.js](./transformers.md)) ONNX Runtime loads its wasm from a CDN, and no copy lands in `dist`.
 
@@ -101,4 +103,4 @@ function label(engine: BrowserEngine): string {
 }
 ```
 
-Next: [Prompt API](./prompt-api.md) · [WebLLM](./web-llm.md) · [transformers.js](./transformers.md) · [Settings](./settings.md) · [Streaming](./streaming.md)
+Next: [Prompt API](./prompt-api.md) · [WebLLM](./web-llm.md) · [transformers.js](./transformers.md) · [LiteRT-LM](./litert-lm.md) · [Settings](./settings.md) · [Streaming](./streaming.md)

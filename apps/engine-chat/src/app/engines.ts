@@ -1,4 +1,5 @@
 import { Models, ModelStore } from '@soverius-ai/browser-models';
+import { LiteRtLmEngine } from '@soverius-ai/browser-models/litert-lm';
 import { PromptApiEngine } from '@soverius-ai/browser-models/prompt-api';
 import { TransformersJsEngine } from '@soverius-ai/browser-models/transformers';
 import { WebLlmEngine } from '@soverius-ai/browser-models/web-llm';
@@ -6,7 +7,7 @@ import { demoEngine } from '@soverius-ai/example-shared';
 
 // Only @soverius-ai/browser-models: no AG-UI, no agent, no tool calling.
 
-/** The engines: one interface over three libraries. The settings mean the same for each. */
+/** The engines: one interface over four libraries. The settings mean the same for each. */
 export const engines = {
   nano: new PromptApiEngine({ languages: ['en'], sampling: 'balanced' }),
   gemma: new WebLlmEngine('gemma-4-E2B-it-q4f16_1-MLC', {
@@ -18,6 +19,10 @@ export const engines = {
     sampling: 'balanced',
     storage: 'opfs',
   }),
+  gemmaLiteRtLm: new LiteRtLmEngine(
+    'hf://litert-community/gemma-4-E2B-it-litert-lm',
+    { contextWindowSize: 16384, sampling: 'balanced' },
+  ),
   demo: demoEngine(),
 };
 
@@ -27,6 +32,7 @@ export const labels: Readonly<Record<EngineId, string>> = {
   nano: 'Gemini Nano · Prompt API (built into Chrome)',
   gemma: 'Gemma 4 E2B · WebLLM (WebGPU, ~3.4 GB GPU memory)',
   qwen: 'Qwen3 0.6B · transformers.js (WebGPU, ~0.6 GB)',
+  gemmaLiteRtLm: 'Gemma 4 E2B · LiteRT-LM (WebGPU, ~2.3 GB)',
   demo: 'Demo · scripted, no model',
 };
 

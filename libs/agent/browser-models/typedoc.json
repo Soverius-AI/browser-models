@@ -8,6 +8,8 @@
     "src/web-llm.ts",
     "src/web-llm-worker.ts",
     "src/transformers.ts",
+    "src/litert-lm.ts",
+    "src/litert-lm-worker.ts",
     "src/engines.ts"
   ],
   "tsconfig": "./tsconfig.lib.json",

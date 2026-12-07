@@ -1,6 +1,7 @@
 import {
   EngineKind,
   Engines,
+  LiteRtLmEngine,
   PromptApiEngine,
   TransformersJsEngine,
   WebLlmEngine,
@@ -23,6 +24,11 @@ describe('Engines', () => {
     expect(gemma.contextWindowSize).toBe(16384);
     expect(qwen).toBeInstanceOf(TransformersJsEngine);
     expect(qwen.id).toBe('transformers:onnx/qwen');
+    expect(
+      Engines.create(EngineKind.LiteRtLm, 'hf://org/gemma', {
+        contextWindowSize: 8192,
+      }),
+    ).toBeInstanceOf(LiteRtLmEngine);
   });
 
   it('takes one settings object for all engines, with options of its own spread over it', () => {
@@ -53,6 +59,7 @@ describe('Engines', () => {
           return 'built into the browser';
         case EngineKind.WebLlm:
         case EngineKind.TransformersJs:
+        case EngineKind.LiteRtLm:
           return engine.id;
       }
     };

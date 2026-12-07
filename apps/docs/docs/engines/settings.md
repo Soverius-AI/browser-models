@@ -4,7 +4,7 @@ title: Settings
 
 # Settings
 
-`ModelSettings` mean the same for every engine, and every engine takes them. One object can set up all three; each engine's own options spread over it.
+`ModelSettings` mean the same for every engine, and every engine takes them. One object can set up all of them; each engine's own options spread over it.
 
 ```ts
 import type { ModelSettings } from '@soverius-ai/browser-models';
@@ -29,11 +29,11 @@ const models = {
 };
 ```
 
-| Setting             | Prompt API             | WebLLM                | transformers.js                                      |
-| ------------------- | ---------------------- | --------------------- | ---------------------------------------------------- |
-| `contextWindowSize` | – (set by the browser) | `context_window_size` | only the [compaction](../agent/compaction.md) budget |
-| `maxOutputTokens`   | – (set by the browser) | `max_tokens`          | `max_new_tokens`, default `1024`                     |
-| `sampling`          | `samplingMode`         | `temperature`         | `do_sample`, `temperature`                           |
+| Setting             | Prompt API             | WebLLM                | transformers.js                                      | LiteRT-LM                       |
+| ------------------- | ---------------------- | --------------------- | ---------------------------------------------------- | ------------------------------- |
+| `contextWindowSize` | – (set by the browser) | `context_window_size` | only the [compaction](../agent/compaction.md) budget | `maxNumTokens`                  |
+| `maxOutputTokens`   | – (set by the browser) | `max_tokens`          | `max_new_tokens`, default `1024`                     | `maxOutputTokens`               |
+| `sampling`          | `samplingMode`         | `temperature`         | `do_sample`, `temperature`                           | `samplerParams` (`temperature`) |
 
 ## Native options
 
@@ -44,6 +44,7 @@ Everything else the engine library has, passed as it is. The settings win over t
 | Prompt API      | –                                              |
 | WebLLM          | WebLLM's `ChatOptions`, passed to `reload()`   |
 | transformers.js | transformers.js generation settings, every run |
+| LiteRT-LM       | LiteRT-LM `SessionConfig`, every reply         |
 
 ```ts
 import { WebLlmEngine } from '@soverius-ai/browser-models/web-llm';
@@ -56,7 +57,7 @@ new WebLlmEngine('gemma-4-E2B-it-q4f16_1-MLC', {
 
 ## Sampling
 
-From always the likeliest word to very varied. WebLLM and transformers.js get the temperature (`SAMPLING_TEMPERATURE`):
+From always the likeliest word to very varied. WebLLM, transformers.js and LiteRT-LM get the temperature (`SAMPLING_TEMPERATURE`):
 
 | `most-predictable` | `predictable` | `slightly-predictable` | `balanced` | `slightly-creative` | `creative` | `most-creative` |
 | ------------------ | ------------- | ---------------------- | ---------- | ------------------- | ---------- | --------------- |

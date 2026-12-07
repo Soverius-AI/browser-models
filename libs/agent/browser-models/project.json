@@ -17,7 +17,7 @@
         "{workspaceRoot}/tools/library-build.ts"
       ],
       "options": {
-        "command": "node tools/library-build.ts libs/agent/browser-models dist/libs/agent/browser-models --entry src/engines/web-llm-default.worker.ts"
+        "command": "node tools/library-build.ts libs/agent/browser-models dist/libs/agent/browser-models --entry src/engines/web-llm-default.worker.ts --entry src/engines/litert-lm-default.worker.ts"
       },
       "dependsOn": ["^build"]
     },

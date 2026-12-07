@@ -1,7 +1,8 @@
 import { untilAborted } from '../lib/abort.ts';
 import type { LoadOptions } from '../lib/engine.ts';
 
-type Progress = (fraction: number) => void;
+/** Download or load progress from 0 to 1. */
+export type Progress = (fraction: number) => void;
 
 interface Current<T> {
   readonly loaded: Promise<T>;

@@ -15,12 +15,12 @@ stateDiagram-v2
   available --> downloadable: deleteModel()
 ```
 
-| `Availability` | Prompt API                                    | WebLLM, transformers.js   |
-| -------------- | --------------------------------------------- | ------------------------- |
-| `available`    | the browser has the model                     | the files are cached      |
-| `downloadable` | the browser can download it (user gesture)    | not cached yet            |
-| `downloading`  | the browser downloads it                      | this page loads it        |
-| `unavailable`  | no Prompt API, device or language unsupported | no WebGPU (WebGPU device) |
+| `Availability` | Prompt API                                    | WebLLM, transformers.js, LiteRT-LM |
+| -------------- | --------------------------------------------- | ---------------------------------- |
+| `available`    | the browser has the model                     | the files are cached               |
+| `downloadable` | the browser can download it (user gesture)    | not cached yet                     |
+| `downloading`  | the browser downloads it                      | this page loads it                 |
+| `unavailable`  | no Prompt API, device or language unsupported | no WebGPU (WebGPU device)          |
 
 - `selectModel()` and `refresh()` of `ModelStore` start again at `checking`.
 - Selecting another model unloads the previous one: models take gigabytes of GPU memory.

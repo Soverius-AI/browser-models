@@ -8,20 +8,25 @@
     "@types/dom-chromium-ai": "^0.0.18"
   },
   "sideEffects": [
-    "./web-llm-default.worker.js"
+    "./web-llm-default.worker.js",
+    "./litert-lm-default.worker.js"
   ],
   "license": "MIT",
   "homepage": "https://browser-models.soverius.ai",
-  "description": "Run models in the browser: one engine interface for the Prompt API, WebLLM and transformers.js.",
+  "description": "Run models in the browser: one engine interface for the Prompt API, WebLLM, transformers.js and LiteRT-LM.",
   "peerDependencies": {
     "@mlc-ai/web-llm": "^0.2.88",
-    "@huggingface/transformers": "^4.3.2"
+    "@huggingface/transformers": "^4.3.2",
+    "@litert-lm/core": "^0.20.1"
   },
   "peerDependenciesMeta": {
     "@mlc-ai/web-llm": {
       "optional": true
     },
     "@huggingface/transformers": {
+      "optional": true
+    },
+    "@litert-lm/core": {
       "optional": true
     }
   },
@@ -51,6 +56,16 @@
       "types": "./transformers.d.ts",
       "import": "./transformers.js",
       "default": "./transformers.js"
+    },
+    "./litert-lm": {
+      "types": "./litert-lm.d.ts",
+      "import": "./litert-lm.js",
+      "default": "./litert-lm.js"
+    },
+    "./litert-lm/worker": {
+      "types": "./litert-lm-worker.d.ts",
+      "import": "./litert-lm-worker.js",
+      "default": "./litert-lm-worker.js"
     },
     "./engines": {
       "types": "./engines.d.ts",

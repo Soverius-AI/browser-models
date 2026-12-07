@@ -1,6 +1,7 @@
 import { EngineKind } from '../lib/engine.ts';
 import { describeEngineContract } from '../testing/engine-contract.ts';
 import { FakeModel } from '../testing/fake-model.ts';
+import { fakeWorker } from '../testing/fake-worker.ts';
 import { WebLlmEngine } from './web-llm.ts';
 
 const model = new FakeModel();
@@ -10,16 +11,7 @@ const terminated = vi.fn();
 /** Which WebLLM class each load created: `main` (MLCEngine) or `worker` (WebWorkerMLCEngine). */
 const created: string[] = [];
 
-/** jsdom has no Worker: records how the engine creates its default worker. */
-class FakeWorker {
-  static readonly started: { url: string; options: WorkerOptions }[] = [];
-  constructor(url: URL, options: WorkerOptions) {
-    FakeWorker.started.push({ url: url.href, options });
-  }
-  terminate(): void {
-    terminated();
-  }
-}
+const FakeWorker = fakeWorker(undefined, terminated);
 vi.stubGlobal('Worker', FakeWorker);
 
 vi.mock('@mlc-ai/web-llm', () => {

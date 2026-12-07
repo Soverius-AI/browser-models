@@ -15,6 +15,7 @@ const sidebars: SidebarsConfig = {
         'engines/prompt-api',
         'engines/web-llm',
         'engines/transformers',
+        'engines/litert-lm',
         'engines/settings',
         'engines/models',
         'engines/custom',

@@ -1,11 +1,13 @@
 /**
- * `@soverius-ai/browser-models/engines`: all three engines, created by `EngineKind`, for apps that
- * pick the engine at run time. The app's build needs `@mlc-ai/web-llm` and
- * `@huggingface/transformers` installed, even for one engine: import that one from its own entry.
+ * `@soverius-ai/browser-models/engines`: all four engines, created by `EngineKind`, for apps that
+ * pick the engine at run time. The app's build needs `@mlc-ai/web-llm`,
+ * `@huggingface/transformers` and `@litert-lm/core` installed, even for one engine: import that
+ * one from its own entry.
  *
  * @module engines
  */
 import { EngineKind } from './lib/engine.ts';
+import { LiteRtLmEngine, type LiteRtLmOptions } from './engines/litert-lm.ts';
 import {
   PromptApiEngine,
   type PromptApiOptions,
@@ -30,6 +32,10 @@ export interface EngineTypes {
     engine: TransformersJsEngine;
     args: [modelId: string, options?: TransformersJsOptions];
   };
+  [EngineKind.LiteRtLm]: {
+    engine: LiteRtLmEngine;
+    args: [model: string, options?: LiteRtLmOptions];
+  };
 }
 
 /** Any engine of this library. `switch (engine.kind)` narrows it to its class. */
@@ -46,11 +52,12 @@ const factories: Factories = {
   [EngineKind.WebLlm]: (modelId, options) => new WebLlmEngine(modelId, options),
   [EngineKind.TransformersJs]: (modelId, options) =>
     new TransformersJsEngine(modelId, options),
+  [EngineKind.LiteRtLm]: (model, options) => new LiteRtLmEngine(model, options),
 };
 
 /**
  * Creates any engine of this library by its kind. The kind is a run-time value, so the bundle
- * keeps all three engine classes and the build emits both engine libraries as lazy chunks; each
+ * keeps all four engine classes and the build emits the engine libraries as lazy chunks; each
  * library downloads only when an engine of its kind loads.
  *
  * ```ts
@@ -77,6 +84,7 @@ export class Engines {
 }
 
 export { EngineKind };
+export * from './engines/litert-lm.ts';
 export * from './engines/prompt-api.ts';
 export * from './engines/transformers.ts';
 export * from './engines/web-llm.ts';
