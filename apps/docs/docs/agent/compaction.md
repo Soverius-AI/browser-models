@@ -46,6 +46,7 @@ new BrowserModelsAgent({
 | WebLLM          | the option, else what the model was built with ([WebLLM](../engines/web-llm.md))        |
 | Prompt API      | from the browser, known from the first model call on: the first call is never compacted |
 | transformers.js | only the option: the library has no limit of its own                                    |
+| LiteRT-LM       | the option, else the model’s build value, known after `load()`                           |
 | Custom engine   | the optional member `contextWindowSize`                                                 |
 
 ## Your own algorithm
@@ -208,5 +209,6 @@ The estimate starts at `charactersPerToken` (3). After a model call the engine r
 | Prompt API      | `session.contextUsage`                 |
 | WebLLM          | `usage` of the last chunk              |
 | transformers.js | its tokenizer: prompt and reply tokens |
+| LiteRT-LM        | benchmark info for prompt and reply    |
 
 Try it: the examples take `?context=<tokens>` for the WebLLM models. With `?context=4096` a few questions are enough. The [Playground](/playground)'s "Devtools" switch lists the event.

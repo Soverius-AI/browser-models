@@ -4,7 +4,7 @@ export default function ModelOverview() {
   return (
     <figure
       className="model-overview"
-      aria-label="One API connects to three browser runtimes, with a server-model fallback"
+      aria-label="One API connects to four browser runtimes, with a server-model fallback"
     >
       <div className="model-overview__identity">
         <div className="model-overview__api">
@@ -31,7 +31,7 @@ export default function ModelOverview() {
 
       <svg
         className="model-overview__branches"
-        viewBox="0 0 48 160"
+        viewBox="0 0 48 216"
         preserveAspectRatio="none"
         fill="none"
         stroke="currentColor"
@@ -39,7 +39,7 @@ export default function ModelOverview() {
         aria-hidden="true"
         focusable="false"
       >
-        <path d="M0 80h24M24 24v112M24 24h24M24 80h24M24 136h24" />
+        <path d="M0 108h24M24 24v168M24 24h24M24 80h24M24 136h24M24 192h24" />
       </svg>
 
       <div className="model-overview__runtimes">
@@ -66,6 +66,13 @@ export default function ModelOverview() {
           <div>
             <strong>Transformers.js</strong>
             <span>ONNX Runtime</span>
+          </div>
+        </div>
+        <div className="model-overview__runtime">
+          <img className="logo--mono" src="/img/logos/webgpu.svg" alt="" />
+          <div>
+            <strong>LiteRT-LM</strong>
+            <span>Gemma on WebGPU</span>
           </div>
         </div>
       </div>

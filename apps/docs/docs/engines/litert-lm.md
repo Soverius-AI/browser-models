@@ -4,7 +4,7 @@ title: LiteRT-LM
 
 # LiteRT-LM
 
-Google's runtime for Gemma models on WebGPU, `.litertlm` files from the [Web LLM Models](https://huggingface.co/collections/litert-community/web-llm-models) collection. The LiteRT-LM Web SDK is an early preview: text in, text out.
+LiteRT-LM is Google's on-device LLM runtime. Its web SDK loads compatible `.litertlm` packages and uses WebGPU to generate text locally in the browser. The [Web LLM Models](https://huggingface.co/collections/litert-community/web-llm-models) collection includes Gemma builds you can try. The early web SDK supports text input and output.
 
 ```bash
 pnpm add @litert-lm/core

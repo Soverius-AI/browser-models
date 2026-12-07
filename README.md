@@ -1,6 +1,6 @@
 # browser-models
 
-Run language models in the browser (Chrome/Edge Prompt API, WebLLM, transformers.js) with one engine
+Run language models in the browser (Chrome/Edge Prompt API, WebLLM, transformers.js, LiteRT-LM) with one engine
 interface, and as [AG-UI](https://docs.ag-ui.com) agents. CopilotKit or any AG-UI client works unchanged.
 
 [Docs](https://browser-models.soverius.ai/docs) · [Playground](https://browser-models.soverius.ai/playground) · by [Soverius AI](https://soverius.ai) · [Newsletter](https://soverius.ai/newsletter) · MIT
@@ -10,7 +10,7 @@ interface, and as [AG-UI](https://docs.ag-ui.com) agents. CopilotKit or any AG-U
 
 |                    |                                                                                                 |
 | ------------------ | ----------------------------------------------------------------------------------------------- |
-| Engines            | Gemini Nano / Phi-4-mini (Prompt API), WebLLM (WebGPU), transformers.js (WebGPU, WASM)          |
+| Engines            | Gemini Nano / Phi-4-mini (Prompt API), WebLLM (WebGPU), transformers.js (WebGPU, WASM), LiteRT-LM (Google’s on-device LLM runtime) |
 | Protocol           | AG-UI events: text, reasoning, tool calls, activity (model loading), no server                  |
 | Tool calls         | on the agent or on an engine alone; arguments stream; broken calls are repaired before they run |
 | Generative UI      | components you write, or pages the model writes (CopilotKit's Open Generative UI, sandboxed)    |
@@ -18,7 +18,7 @@ interface, and as [AG-UI](https://docs.ag-ui.com) agents. CopilotKit or any AG-U
 | Long conversations | compacted to fit the model's context: older turns become a summary, old tool results are cut    |
 | Models on a device | explicit model selection, download with progress, list and delete downloaded models             |
 | Size               | minified ES modules; in an app 2.1 KB gzip (one engine) up to 21 KB (agent and tool calling)    |
-| WebLLM             | runs in the package's own Web Worker, no worker file to write                                   |
+| Web workers        | WebLLM and LiteRT-LM each use a built-in Web Worker by default                                      |
 
 ## Install
 
@@ -29,6 +29,7 @@ pnpm add @soverius-ai/browser-models-agui                       # 3 · AG-UI age
 pnpm add @ag-ui/client zod                                      # only without CopilotKit
 pnpm add @mlc-ai/web-llm                                        # only for WebLlmEngine
 pnpm add @huggingface/transformers                              # only for TransformersJsEngine
+pnpm add @litert-lm/core                                        # only for LiteRtLmEngine
 pnpm add @soverius-ai/browser-models-angular                    # or -react, -vue
 ```
 
@@ -233,7 +234,9 @@ More: [agent](https://browser-models.soverius.ai/docs/agent) ·
 |                                       | `/web-llm`        | `WebLlmEngine`                                                                                                         | `@mlc-ai/web-llm`                                  |
 |                                       | `/web-llm/worker` | `startWebLlmWorker`                                                                                                    | `@mlc-ai/web-llm`                                  |
 |                                       | `/transformers`   | `TransformersJsEngine`                                                                                                 | `@huggingface/transformers`                        |
-|                                       | `/engines`        | `Engines.create(kind, …)` and all three engines                                                                        | both engine libraries                              |
+|                                       | `/litert-lm`      | `LiteRtLmEngine`                                                                                                       | `@litert-lm/core`                                  |
+|                                       | `/litert-lm/worker` | `startLiteRtLmWorker`                                                                                                | `@litert-lm/core`                                  |
+|                                       | `/engines`        | `Engines.create(kind, …)` and all four engines                                                                         | all three external engine libraries                |
 | `@soverius-ai/browser-models-tools`   | `.`               | `ToolCalling`, `ToolCallingAgent`, `LocalTool`, `LocalToolSource`, `ToolCheck`, `ToolCallRepair`                       | –                                                  |
 |                                       | `/mcp`            | `McpTools`                                                                                                             | –                                                  |
 |                                       | `/webmcp`         | `WebMcpTools`                                                                                                          | –                                                  |
@@ -287,7 +290,7 @@ pnpm start:docs       # docs site with the playground, http://localhost:4400
 
 All examples share:
 
-- a model picker: Gemini Nano, Qwen3 and Gemma 4 on WebLLM and transformers.js;
+- a model picker with Gemini Nano, Qwen3, and Gemma 4, including Gemma 4 E2B on LiteRT-LM;
 - `?model=demo`: a scripted engine that needs no download (used by the e2e tests and the playground);
 - the local tool `currentTime` and the WebMCP page tool `pageTitle`;
 - a model loading card in the chat, from the agent's activity events.

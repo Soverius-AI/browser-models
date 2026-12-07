@@ -141,7 +141,7 @@ export default function Home() {
   return (
     <Layout
       title="One API to rule them all"
-      description="Use the Prompt API, WebLLM, or Transformers.js with one consistent API."
+      description="Run the Prompt API, WebLLM, Transformers.js, and LiteRT-LM through one API."
     >
       <header className="hero hero--browser-models">
         <div className="container">
@@ -151,8 +151,8 @@ export default function Home() {
           </h1>
           <p className="hero__slogan">One API to rule them all</p>
           <p className="hero__subtitle">
-            Use the Prompt API, WebLLM, or Transformers.js with one consistent
-            API: engines alone, as an AG-UI agent, or with tool calling.
+            Run the Prompt API, WebLLM, Transformers.js, and LiteRT-LM through
+            one API. Use engines directly, with tool calling, or as AG-UI agents.
           </p>
           <div className="hero__buttons">
             <Link
