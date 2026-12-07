@@ -8,17 +8,17 @@ interface, and as [AG-UI](https://docs.ag-ui.com) agents. CopilotKit or any AG-U
 > Early stage (0.x). Three layers, each its own package: engines, tool calling, an AG-UI agent. Take only
 > the layers you need.
 
-|                    |                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
+|                    |                                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Engines            | Gemini Nano / Phi-4-mini (Prompt API), WebLLM (WebGPU), transformers.js (WebGPU, WASM), LiteRT-LM (Google’s on-device LLM runtime) |
-| Protocol           | AG-UI events: text, reasoning, tool calls, activity (model loading), no server                  |
-| Tool calls         | on the agent or on an engine alone; arguments stream; broken calls are repaired before they run |
-| Generative UI      | components you write, or pages the model writes (CopilotKit's Open Generative UI, sandboxed)    |
-| Tools              | local tools, frontend tools (e.g. CopilotKit), the page's WebMCP tools, MCP servers             |
-| Long conversations | compacted to fit the model's context: older turns become a summary, old tool results are cut    |
-| Models on a device | explicit model selection, download with progress, list and delete downloaded models             |
-| Size               | minified ES modules; in an app 2.1 KB gzip (one engine) up to 21 KB (agent and tool calling)    |
-| Web workers        | WebLLM and LiteRT-LM each use a built-in Web Worker by default                                      |
+| Protocol           | AG-UI events: text, reasoning, tool calls, activity (model loading), no server                                                     |
+| Tool calls         | on the agent or on an engine alone; arguments stream; broken calls are repaired before they run                                    |
+| Generative UI      | components you write, or pages the model writes (CopilotKit's Open Generative UI, sandboxed)                                       |
+| Tools              | local tools, frontend tools (e.g. CopilotKit), the page's WebMCP tools, MCP servers                                                |
+| Long conversations | compacted to fit the model's context: older turns become a summary, old tool results are cut                                       |
+| Models on a device | explicit model selection, download with progress, list and delete downloaded models                                                |
+| Size               | minified ES modules; in an app 2.1 KB gzip (one engine) up to 21 KB (agent and tool calling)                                       |
+| Web workers        | WebLLM and LiteRT-LM each use a built-in Web Worker by default                                                                     |
 
 ## Install
 
@@ -227,24 +227,24 @@ More: [agent](https://browser-models.soverius.ai/docs/agent) ·
 
 ## Packages
 
-| Package                               | Entry             | Exports                                                                                                                | You also install                                   |
-| ------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `@soverius-ai/browser-models`         | `.`               | `Engine`, `EngineKind`, `ModelSettings`, `Models`, `ModelStore`, `OutputParser`, tool types (`ToolSpec`, `RunTools` …) | –                                                  |
-|                                       | `/prompt-api`     | `PromptApiEngine`                                                                                                      | –                                                  |
-|                                       | `/web-llm`        | `WebLlmEngine`                                                                                                         | `@mlc-ai/web-llm`                                  |
-|                                       | `/web-llm/worker` | `startWebLlmWorker`                                                                                                    | `@mlc-ai/web-llm`                                  |
-|                                       | `/transformers`   | `TransformersJsEngine`                                                                                                 | `@huggingface/transformers`                        |
-|                                       | `/litert-lm`      | `LiteRtLmEngine`                                                                                                       | `@litert-lm/core`                                  |
-|                                       | `/litert-lm/worker` | `startLiteRtLmWorker`                                                                                                | `@litert-lm/core`                                  |
-|                                       | `/engines`        | `Engines.create(kind, …)` and all four engines                                                                         | all three external engine libraries                |
-| `@soverius-ai/browser-models-tools`   | `.`               | `ToolCalling`, `ToolCallingAgent`, `LocalTool`, `LocalToolSource`, `ToolCheck`, `ToolCallRepair`                       | –                                                  |
-|                                       | `/mcp`            | `McpTools`                                                                                                             | –                                                  |
-|                                       | `/webmcp`         | `WebMcpTools`                                                                                                          | –                                                  |
-|                                       | `/copilotkit`     | `OpenGenerativeUi`, `SandboxedUiCheck`                                                                                 | optional peers `@ag-ui/client` 1.x, `rxjs` 7       |
-| `@soverius-ai/browser-models-agui`    | `.`               | `BrowserModelsAgent`, `AgentRun`, `SummaryCompaction`, `AgentEvents`, `MODEL_ACTIVITY` …                               | peers `@ag-ui/client`, `@ag-ui/core` 1.x, `rxjs` 7 |
-| `@soverius-ai/browser-models-angular` | `.`               | `provideBrowserModels`, `withAgent`, `withDevtools`, `injectBrowserModels`                                             | `@angular/core`                                    |
-| `@soverius-ai/browser-models-react`   | `.`               | `useModelStore`, `useDevtools`                                                                                         | `react`                                            |
-| `@soverius-ai/browser-models-vue`     | `.`               | `useModelStore`, `useDevtools`                                                                                         | `vue`                                              |
+| Package                               | Entry               | Exports                                                                                                                | You also install                                   |
+| ------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `@soverius-ai/browser-models`         | `.`                 | `Engine`, `EngineKind`, `ModelSettings`, `Models`, `ModelStore`, `OutputParser`, tool types (`ToolSpec`, `RunTools` …) | –                                                  |
+|                                       | `/prompt-api`       | `PromptApiEngine`                                                                                                      | –                                                  |
+|                                       | `/web-llm`          | `WebLlmEngine`                                                                                                         | `@mlc-ai/web-llm`                                  |
+|                                       | `/web-llm/worker`   | `startWebLlmWorker`                                                                                                    | `@mlc-ai/web-llm`                                  |
+|                                       | `/transformers`     | `TransformersJsEngine`                                                                                                 | `@huggingface/transformers`                        |
+|                                       | `/litert-lm`        | `LiteRtLmEngine`                                                                                                       | `@litert-lm/core`                                  |
+|                                       | `/litert-lm/worker` | `startLiteRtLmWorker`                                                                                                  | `@litert-lm/core`                                  |
+|                                       | `/engines`          | `Engines.create(kind, …)` and all four engines                                                                         | all three external engine libraries                |
+| `@soverius-ai/browser-models-tools`   | `.`                 | `ToolCalling`, `ToolCallingAgent`, `LocalTool`, `LocalToolSource`, `ToolCheck`, `ToolCallRepair`                       | –                                                  |
+|                                       | `/mcp`              | `McpTools`                                                                                                             | –                                                  |
+|                                       | `/webmcp`           | `WebMcpTools`                                                                                                          | –                                                  |
+|                                       | `/copilotkit`       | `OpenGenerativeUi`, `SandboxedUiCheck`                                                                                 | optional peers `@ag-ui/client` 1.x, `rxjs` 7       |
+| `@soverius-ai/browser-models-agui`    | `.`                 | `BrowserModelsAgent`, `AgentRun`, `SummaryCompaction`, `AgentEvents`, `MODEL_ACTIVITY` …                               | peers `@ag-ui/client`, `@ag-ui/core` 1.x, `rxjs` 7 |
+| `@soverius-ai/browser-models-angular` | `.`                 | `provideBrowserModels`, `withAgent`, `withDevtools`, `injectBrowserModels`                                             | `@angular/core`                                    |
+| `@soverius-ai/browser-models-react`   | `.`                 | `useModelStore`, `useDevtools`                                                                                         | `react`                                            |
+| `@soverius-ai/browser-models-vue`     | `.`                 | `useModelStore`, `useDevtools`                                                                                         | `vue`                                              |
 
 The engine core has no runtime dependencies; WebLLM runs in the package's own Web Worker. `@ag-ui/client`, `@ag-ui/core` (1.x) and `rxjs` are peers: the app's copy, usually CopilotKit's; with npm, install `@ag-ui/client` at the version CopilotKit pins. `jsonrepair` and `@cfworker/json-schema` come with `-tools`, which needs neither the agent nor AG-UI: only its `/copilotkit` entry uses `@ag-ui/client` and `rxjs`. Our packages need no zod, but `@ag-ui/core` does: without CopilotKit, install `@ag-ui/client` and `zod`. Do not install `rxjs` yourself; the copy `@ag-ui/client` brings fills the peer.
 

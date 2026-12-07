@@ -152,7 +152,8 @@ export default function Home() {
           <p className="hero__slogan">One API to rule them all</p>
           <p className="hero__subtitle">
             Run the Prompt API, WebLLM, Transformers.js, and LiteRT-LM through
-            one API. Use engines directly, with tool calling, or as AG-UI agents.
+            one API. Use engines directly, with tool calling, or as AG-UI
+            agents.
           </p>
           <div className="hero__buttons">
             <Link

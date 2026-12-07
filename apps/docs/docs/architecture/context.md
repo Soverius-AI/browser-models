@@ -23,7 +23,7 @@ flowchart LR
 | Prompt API      | set by the browser, known from the first model call on                                                    | `session.contextUsage`    |
 | WebLLM          | `contextWindowSize`, else `native.context_window_size`, else the model's build value (4096, 2048 or 1024) | `usage` of the last chunk |
 | transformers.js | `contextWindowSize` (only the compaction budget)                                                          | its tokenizer             |
-| LiteRT-LM        | `contextWindowSize` or the model’s build value, known after `load()`                                       | benchmark info             |
+| LiteRT-LM       | `contextWindowSize` or the model’s build value, known after `load()`                                      | benchmark info            |
 
 No context size known (a WebLLM model without a build value, transformers.js without `contextWindowSize`) or a negative one (WebLLM sliding window): nothing is compacted. The Prompt API's first call is never compacted: the size is known once the call has started its session.
 
