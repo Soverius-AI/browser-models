@@ -140,10 +140,31 @@ html[data-theme='dark'] {
 }
 
 .navbar {
-  backdrop-filter: blur(12px);
   border-bottom: var(--border) solid
     color-mix(in oklch, var(--color-base-300) 50%, transparent);
   box-shadow: none;
+}
+
+/*
+ * The blur is on a layer of its own: on the navbar itself it would make the navbar the box
+ * that the mobile drawer, a fixed element inside it, is laid out in, as high as the navbar.
+ */
+.navbar::before {
+  backdrop-filter: blur(12px);
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+
+/* The drawer covers the page: the navbar's see-through background would show it underneath. */
+.navbar-sidebar {
+  background-color: var(--color-base-100);
+}
+
+body:has(.navbar-sidebar--show) .docs-assistant__toggle {
+  visibility: hidden;
 }
 
 .navbar__logo {
