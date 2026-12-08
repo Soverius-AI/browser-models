@@ -10,7 +10,8 @@ ENV CI=true \
 ARG SITE_URL=https://browser-models.soverius.ai
 ENV SITE_URL=${SITE_URL}
 RUN npm install -g pnpm@11.16.0
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# The pnpmfile is part of the install: the lockfile holds its checksum.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm nx run docs:build
