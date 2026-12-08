@@ -176,4 +176,41 @@ describe('SandboxedUiCheck', () => {
       'the script uses elements the html does not have: #name; add them to the html or use the ids it has (#x)',
     );
   });
+
+  // Written by Gemma 4 E2B: the chart script without the library it waits for.
+  // Written by Gemma 4 E2B: the call ends after the placeholder messages.
+  it('rejects a page without html and scripts', () => {
+    expect(
+      check({ initialHeight: 500, placeholderMessages: ['Drawing a chart…'] }),
+    ).toBe('the page is empty; write its html, and the scripts it needs');
+  });
+
+  it('accepts a page drawn by its scripts alone', () => {
+    expect(
+      check({ jsExpressions: ["chart('bar', ['A'], [1])"] }),
+    ).toBeUndefined();
+  });
+
+  it('rejects a script that waits for a library the page does not load', () => {
+    const draw =
+      "function draw() { if (!window.Chart) { setTimeout(draw, 50); return; } new Chart(document.getElementById('chart'), {}); }";
+    expect(
+      check({ html: "<canvas id='chart'></canvas>", jsFunctions: draw }),
+    ).toBe(
+      "the script waits for window.Chart, but the html loads no library; add the <script src='…'> that defines it to the html",
+    );
+    expect(
+      check({
+        html: "<script src='https://cdn.example/chart.js'></script><canvas id='chart'></canvas>",
+        jsFunctions: draw,
+      }),
+    ).toBeUndefined();
+    expect(
+      check({
+        html: '<div id="out"></div>',
+        jsFunctions:
+          "if (typeof d3 === 'undefined') { const s = document.createElement('script'); s.src = 'https://cdn.example/d3.js'; document.head.append(s); }",
+      }),
+    ).toBeUndefined();
+  });
 });

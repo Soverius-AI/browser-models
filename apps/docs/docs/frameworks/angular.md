@@ -138,7 +138,7 @@ Both kinds of generative UI, including Open Generative UI (the model writes the 
 
 `toolCall()` changes for every arguments delta. `status`: `in-progress` (partial `args`) → `executing` → `complete`.
 
-`<copilot-chat>` of `@copilotkit/angular` 0.6 reports `executing` with `args: { _raw }` while arguments stream. `streamingToolCall` maps that to `in-progress` with the arguments so far. It is code of the example, not of a package: copy it.
+`<copilot-chat>` of `@copilotkit/angular` 0.7 reports `executing` with `args: { _raw }` while arguments stream. `streamingToolCall` maps that to `in-progress` with the arguments so far. It is code of the example, not of a package: copy it.
 
 ```ts
 // streaming-tool-call.ts

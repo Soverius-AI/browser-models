@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ToolCallStatus } from '@copilotkit/core';
+import type { DemoToolArgs } from '@soverius-ai/example-shared';
 
 // `args` holds the arguments so far while `status` is "inProgress".
 defineProps<{
-  args: { city?: string; stops?: string[] };
+  args: DemoToolArgs<'trip'>;
   status: ToolCallStatus;
 }>();
 </script>

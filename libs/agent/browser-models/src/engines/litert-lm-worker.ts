@@ -1,4 +1,5 @@
 import type { ChatMessage, EnginePart } from '../lib/engine.ts';
+import type { ToolSpec } from '../lib/tools.ts';
 import {
   startLiteRtLm,
   type LiteRtLmRuntime,
@@ -16,6 +17,8 @@ export type ToLiteRtLmWorker =
       readonly type: 'generate';
       readonly id: number;
       readonly messages: readonly ChatMessage[];
+      /** Empty: the model gets no tools. */
+      readonly tools: readonly ToolSpec[];
     }
   | { readonly type: 'abort'; readonly id: number };
 
@@ -66,13 +69,18 @@ export function serveLiteRtLm(port: WorkerPort): () => void {
   let runtime: Promise<LiteRtLmRuntime> | undefined;
   const post = (message: FromLiteRtLmWorker) => port.postMessage(message);
 
-  async function reply(id: number, messages: readonly ChatMessage[]) {
+  async function reply(
+    id: number,
+    messages: readonly ChatMessage[],
+    tools: readonly ToolSpec[],
+  ) {
     const abort = new AbortController();
     replies.set(id, abort);
     try {
       if (!runtime) throw new Error('The model is not loaded.');
       const { generate } = await runtime;
-      for await (const part of generate({ messages, signal: abort.signal }))
+      const request = { messages, tools, signal: abort.signal };
+      for await (const part of generate(request))
         post({ type: 'part', id, part });
       post({ type: 'done', id });
     } catch (error) {
@@ -99,7 +107,7 @@ export function serveLiteRtLm(port: WorkerPort): () => void {
         );
         break;
       case 'generate':
-        void reply(data.id, data.messages);
+        void reply(data.id, data.messages, data.tools);
         break;
       case 'abort':
         replies.get(data.id)?.abort();

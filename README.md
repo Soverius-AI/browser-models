@@ -8,17 +8,17 @@ interface, and as [AG-UI](https://docs.ag-ui.com) agents. CopilotKit or any AG-U
 > Early stage (0.x). Three layers, each its own package: engines, tool calling, an AG-UI agent. Take only
 > the layers you need.
 
-|                    |                                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Engines            | Gemini Nano / Phi-4-mini (Prompt API), WebLLM (WebGPU), transformers.js (WebGPU, WASM), LiteRT-LM (Google’s on-device LLM runtime) |
-| Protocol           | AG-UI events: text, reasoning, tool calls, activity (model loading), no server                                                     |
-| Tool calls         | on the agent or on an engine alone; arguments stream; broken calls are repaired before they run                                    |
-| Generative UI      | components you write, or pages the model writes (CopilotKit's Open Generative UI, sandboxed)                                       |
-| Tools              | local tools, frontend tools (e.g. CopilotKit), the page's WebMCP tools, MCP servers                                                |
-| Long conversations | compacted to fit the model's context: older turns become a summary, old tool results are cut                                       |
-| Models on a device | explicit model selection, download with progress, list and delete downloaded models                                                |
-| Size               | minified ES modules; in an app 2.1 KB gzip (one engine) up to 21 KB (agent and tool calling)                                       |
-| Web workers        | WebLLM and LiteRT-LM each use a built-in Web Worker by default                                                                     |
+|                    |                                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engines            | Gemini Nano / Phi-4-mini (Prompt API), WebLLM (WebGPU), transformers.js (WebGPU, WASM), LiteRT-LM (Google’s on-device LLM runtime)                  |
+| Protocol           | AG-UI events: text, reasoning, tool calls, activity (model loading), no server                                                                      |
+| Tool calls         | on the agent or on an engine alone; arguments stream; broken calls are repaired before they run; LiteRT-LM gets the tools in the model's own format |
+| Generative UI      | components you write, or pages the model writes (CopilotKit's Open Generative UI, sandboxed)                                                        |
+| Tools              | local tools, frontend tools (e.g. CopilotKit), the page's WebMCP tools, MCP servers, skills the model reads on demand                               |
+| Long conversations | compacted to fit the model's context: older turns become a summary, old tool results are cut                                                        |
+| Models on a device | explicit model selection, download with progress, list and delete downloaded models                                                                 |
+| Size               | minified ES modules; in an app 2.1 KB gzip (one engine) up to 21 KB (agent and tool calling)                                                        |
+| Web workers        | WebLLM and LiteRT-LM each use a built-in Web Worker by default                                                                                      |
 
 ## Install
 
@@ -237,7 +237,7 @@ More: [agent](https://browser-models.soverius.ai/docs/agent) ·
 |                                       | `/litert-lm`        | `LiteRtLmEngine`                                                                                                       | `@litert-lm/core`                                  |
 |                                       | `/litert-lm/worker` | `startLiteRtLmWorker`                                                                                                  | `@litert-lm/core`                                  |
 |                                       | `/engines`          | `Engines.create(kind, …)` and all four engines                                                                         | all three external engine libraries                |
-| `@soverius-ai/browser-models-tools`   | `.`                 | `ToolCalling`, `ToolCallingAgent`, `LocalTool`, `LocalToolSource`, `ToolCheck`, `ToolCallRepair`                       | –                                                  |
+| `@soverius-ai/browser-models-tools`   | `.`                 | `ToolCalling`, `ToolCallingAgent`, `LocalTool`, `LocalToolSource`, `ToolCheck`, `ToolCallRepair`, `Skills`             | –                                                  |
 |                                       | `/mcp`              | `McpTools`                                                                                                             | –                                                  |
 |                                       | `/webmcp`           | `WebMcpTools`                                                                                                          | –                                                  |
 |                                       | `/copilotkit`       | `OpenGenerativeUi`, `SandboxedUiCheck`                                                                                 | optional peers `@ag-ui/client` 1.x, `rxjs` 7       |
@@ -278,21 +278,22 @@ pnpm start:docs       # docs site with the playground, http://localhost:4400
 | `start:agent`     | `apps/agent-chat`         | 4205 |
 | `start:assistant` | `apps/docs-assistant`     | 4206 |
 
-| App                       | Layers | Port | Stack                                        | Shows                                                                                               |
-| ------------------------- | ------ | ---- | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `apps/engine-chat`        | 1      | 4204 | only `@soverius-ai/browser-models`, no AG-UI | the engine alone: Prompt API check, model picker, streamed parts with token counts, stop            |
-| `apps/agent-chat`         | 1–2    | 4205 | `-agui` without tools, plain `@ag-ui/client` | the agent alone: thinking, model loading and compaction events, stop                                |
-| `apps/vanilla-agui`       | 1–3    | 4203 | plain `@ag-ui/client`, no CopilotKit         | `runAgent` loop with a frontend tool, a demo MCP server at `/mcp`, Context7 MCP with an API key     |
-| `apps/angular-copilotkit` | 1–3    | 4200 | Angular 22, `@copilotkit/angular` 0.6        | CopilotKit docs examples (`show_incident`, `getWeather`, `change_background`), streaming `planTrip` |
-| `apps/react-copilotkit`   | 1–3    | 4201 | React 19, `@copilotkit/react-core` 1.88      | CopilotKit docs examples (`addTodo`, `getWeather`), streaming `planTrip`                            |
-| `apps/vue-copilotkit`     | 1–3    | 4202 | Vue 3, `@copilotkit/vue` 1.88                | CopilotKit docs examples (`addTodo`, `getWeather`), streaming `planTrip`                            |
-| `apps/docs-assistant`     | 1–3    | 4206 | React 19, CopilotKit                         | these docs, asked by a model in your browser: search tool, page cards; "Ask the docs" on the site   |
+| App                       | Layers | Port | Stack                                        | Shows                                                                                             |
+| ------------------------- | ------ | ---- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `apps/engine-chat`        | 1      | 4204 | only `@soverius-ai/browser-models`, no AG-UI | the engine alone: Prompt API check, model picker, streamed parts with token counts, stop          |
+| `apps/agent-chat`         | 1–2    | 4205 | `-agui` without tools, plain `@ag-ui/client` | the agent alone: thinking, model loading and compaction events, stop                              |
+| `apps/vanilla-agui`       | 1–3    | 4203 | plain `@ag-ui/client`, no CopilotKit         | `runAgent` loop with a frontend tool, a demo MCP server at `/mcp`, Context7 MCP with an API key   |
+| `apps/angular-copilotkit` | 1–3    | 4200 | Angular 22, `@copilotkit/angular` 0.7        | Angular components for the shared CopilotKit tools                                                |
+| `apps/react-copilotkit`   | 1–3    | 4201 | React 19, `@copilotkit/react-core` 1.91      | React components for the shared CopilotKit tools                                                  |
+| `apps/vue-copilotkit`     | 1–3    | 4202 | Vue 3, `@copilotkit/vue` 1.91                | Vue components for the shared CopilotKit tools                                                    |
+| `apps/docs-assistant`     | 1–3    | 4206 | React 19, CopilotKit                         | these docs, asked by a model in your browser: search tool, page cards; "Ask the docs" on the site |
 
 All examples share:
 
 - a model picker with Gemini Nano, Qwen3, and Gemma 4, including Gemma 4 E2B on LiteRT-LM;
 - `?model=demo`: a scripted engine that needs no download (used by the e2e tests and the playground);
 - the local tool `currentTime` and the WebMCP page tool `pageTitle`;
+- in the CopilotKit apps, the same tools in the same order, so the model gets the same prompt in each framework: the CopilotKit docs examples `addTodo`, `getWeather`, `show_incident` and `change_background`, the streaming `planTrip`, and the `charts` skill (`libs/examples/shared/src/lib/demo-tools.ts`, `skills.ts`);
 - a model loading card in the chat, from the agent's activity events.
 
 The CopilotKit examples also have a "Models on this device" panel that lists and deletes downloads.

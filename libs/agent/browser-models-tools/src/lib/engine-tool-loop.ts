@@ -128,6 +128,7 @@ export class EngineToolLoop {
     for await (const part of this.#engine.generate({
       messages: prompt,
       signal: this.#signal,
+      ...(this.#native ? { tools: this.#tools.tools } : {}),
     })) {
       // Not every engine throws when it is stopped. A stopped call must not be repaired or run.
       this.#signal.throwIfAborted();
@@ -192,10 +193,18 @@ export class EngineToolLoop {
       : { type: 'tool-call', call, result, steps };
   }
 
-  /** The chat as the model gets it: with the tool instructions in the system prompt. */
+  /** Whether the engine gets the tools in the model's own format, instead of instructions. */
+  get #native(): boolean {
+    return this.#engine.supportsTools === true;
+  }
+
+  /**
+   * The chat as the model gets it: with the tool instructions in the system prompt, unless the
+   * engine gets the tools themselves.
+   */
   #prompt(): readonly ChatMessage[] {
     const { instructions } = this.#tools;
-    if (!instructions) return [...this.#chat];
+    if (!instructions || this.#native) return [...this.#chat];
     const [first, ...rest] = this.#chat;
     if (first?.role !== 'system') {
       return [{ role: 'system', content: instructions }, ...this.#chat];

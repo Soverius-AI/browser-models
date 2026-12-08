@@ -26,6 +26,7 @@ export type {
   RepairStep,
   RunTools,
   ToolCall,
+  ToolResult,
   ToolSpec,
 } from './lib/tools.ts';
 export {

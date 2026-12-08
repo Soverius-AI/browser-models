@@ -15,6 +15,7 @@ import type {
   SessionConfig,
 } from '@litert-lm/core';
 import { type Progress } from './shared-load.ts';
+import { LiteRtLmTools } from './litert-lm-tools.ts';
 import { opfsCache, type OpfsCache } from './opfs-cache.ts';
 
 export type LiteRtLmLibrary = typeof import('@litert-lm/core');
@@ -156,28 +157,46 @@ function loadWasm(
 async function* generate(
   engine: LiteRtLmModel,
   config: SessionConfig,
-  { messages, signal }: GenerateRequest,
+  { messages, tools, signal }: GenerateRequest,
 ): AsyncGenerator<EnginePart> {
   const last = messages.at(-1);
   if (!last) throw new Error('generate() needs at least one message.');
+  // Without tools the conversation stays text, tool blocks included: for example for a summary.
+  const native = tools !== undefined && tools.length > 0;
+  const message = native ? LiteRtLmTools.message : toMessage;
   // Engines get the whole conversation each time: the history is the preface of a new
   // conversation, the last message is sent.
   const conversation = await engine.createConversation({
-    preface: { messages: messages.slice(0, -1).map(toMessage) },
+    preface: {
+      messages: messages.slice(0, -1).map(message),
+      ...(native ? { tools: tools.map(LiteRtLmTools.declare) } : {}),
+    },
     sessionConfig: config,
   });
   const stop = () => conversation.cancel();
   signal?.addEventListener('abort', stop);
-  const reader = conversation.sendMessageStreaming(toMessage(last)).getReader();
+  const reader = conversation.sendMessageStreaming(message(last)).getReader();
   let finished = false;
   try {
     let contextFull = false;
     for (;;) {
-      const { done, value } = await reader.read();
+      let chunk: ReadableStreamReadResult<Message>;
+      try {
+        chunk = await reader.read();
+      } catch (error) {
+        signal?.throwIfAborted();
+        const call = LiteRtLmTools.unread(error);
+        if (call === undefined) throw error;
+        yield { type: 'text', text: call };
+        break;
+      }
+      const { done, value } = chunk;
       if (done) break;
       signal?.throwIfAborted();
       const text = textOf(value);
       if (text) yield { type: 'text', text };
+      for (const call of LiteRtLmTools.blocks(value))
+        yield { type: 'text', text: call };
       if (value.finish_reason === 'max_tokens') contextFull = true;
     }
     finished = true;

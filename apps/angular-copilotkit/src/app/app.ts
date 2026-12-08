@@ -15,9 +15,10 @@ import { modelLabel, statusBadge } from '@soverius-ai/example-shared';
 export class App {
   protected readonly browserModels = injectBrowserModels();
   protected readonly background = signal('');
+  protected readonly todos = signal<readonly string[]>([]);
 
   constructor() {
-    registerDocsExamples(this.background);
+    registerDocsExamples(this.todos, this.background);
     registerTripPlan();
   }
 

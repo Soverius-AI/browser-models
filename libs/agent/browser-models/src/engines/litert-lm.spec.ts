@@ -34,6 +34,10 @@ let hubSize: number | undefined;
 let wasmLocator: { locateFile(file: string): string } | undefined;
 /** The tokens LiteRT-LM decoded for the last reply. */
 let decodedTokens = 3;
+/** The calls LiteRT-LM read from the model's reply, sent after its text. */
+let toolCalls: Message['tool_calls'];
+/** What the stream fails with after the text, like LiteRT-LM on a call it cannot read. */
+let readError: Error | undefined;
 
 vi.mock('@litert-lm/core', () => {
   class Conversation {
@@ -51,6 +55,12 @@ vi.mock('@litert-lm/core', () => {
             });
             return;
           }
+          if (readError) {
+            controller.error(readError);
+            return;
+          }
+          if (toolCalls)
+            controller.enqueue({ role: 'model', tool_calls: toolCalls });
           // Like LiteRT-LM: the last element ends the turn and has no content.
           controller.enqueue({ role: 'model', finish_reason: finishReason });
           controller.close();
@@ -218,6 +228,8 @@ describe('LiteRtLmEngine', () => {
     deletedConversations = 0;
     finishReason = 'stop';
     decodedTokens = 3;
+    toolCalls = undefined;
+    readError = undefined;
     FakeWorker.started.length = 0;
   });
 
@@ -370,6 +382,129 @@ describe('LiteRtLmEngine', () => {
     expect(conversations[0]?.preface?.messages).toEqual([messages[0]]);
     expect(sent).toEqual([messages[1]]);
     expect(deletedConversations).toBe(1);
+  });
+
+  it('fails a reply the worker cannot be sent, instead of waiting for it', async () => {
+    const engine = new LiteRtLmEngine(gemma);
+    const messages = [
+      { role: 'user' as const, content: 'Hi', note: () => 'no' },
+    ];
+
+    await expect(collect(engine.generate({ messages }))).rejects.toThrow(
+      /could not be cloned/,
+    );
+  });
+
+  it("declares the tools in the model's own format, and its calls and results in the history", async () => {
+    const engine = new LiteRtLmEngine(gemma);
+    const tools = [
+      // Like a tool of the agent: it carries a function, which no worker message can.
+      {
+        name: 'pageTitle',
+        description: 'The title of the page.',
+        run: () => 'Docs',
+      },
+      {
+        name: 'getWeather',
+        description: 'The weather of a city.',
+        parameters: {
+          type: 'object',
+          properties: { city: { type: 'string' } },
+        },
+      },
+    ];
+    const call = '```tool_call\n{"name": "pageTitle", "arguments": {}}\n```';
+    const result = '```tool_result\n{"name":"pageTitle","result":"Docs"}\n```';
+
+    await collect(
+      engine.generate({
+        messages: [
+          { role: 'user', content: 'Title?' },
+          { role: 'assistant', content: `Let me look.\n${call}` },
+          { role: 'user', content: result },
+        ],
+        tools,
+      }),
+    );
+
+    expect(conversations[0]?.preface?.tools).toEqual([
+      {
+        type: 'function',
+        function: {
+          name: 'pageTitle',
+          description: 'The title of the page.',
+          parameters: { type: 'object', properties: {} },
+        },
+      },
+      {
+        type: 'function',
+        function: { ...tools[1], parameters: tools[1]?.parameters },
+      },
+    ]);
+    expect(conversations[0]?.preface?.messages).toEqual([
+      { role: 'user', content: 'Title?' },
+      {
+        role: 'assistant',
+        content: 'Let me look.',
+        tool_calls: [
+          { type: 'function', function: { name: 'pageTitle', arguments: {} } },
+        ],
+      },
+    ]);
+    expect(sent).toEqual([
+      {
+        role: 'tool',
+        content: [
+          {
+            type: 'tool_response',
+            name: 'pageTitle',
+            response: { result: 'Docs' },
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('returns the calls LiteRT-LM read as tool_call blocks, for the agent to check', async () => {
+    toolCalls = [
+      {
+        type: 'function',
+        function: { name: 'getWeather', arguments: { city: 'Vienna' } },
+      },
+    ];
+    const tools = [
+      { name: 'getWeather', description: 'The weather of a city.' },
+    ];
+
+    expect(
+      await collect(new LiteRtLmEngine(gemma).generate({ messages, tools })),
+    ).toBe(
+      'Hello```tool_call\n{"name":"getWeather","arguments":{"city":"Vienna"}}\n```',
+    );
+  });
+
+  it('hands on a call LiteRT-LM cannot read as the model wrote it, for the repair', async () => {
+    readError = new Error(
+      'Failed to parse tool calls from code block: call:page{html:<|"|><h3>Hi</h3><|"|>,}\nfull response: <|tool_call>call:page{html:<|"|><h3>Hi</h3><|"|>,}<tool_call|>\nerror: Failed to parse FC tool calls',
+    );
+    const tools = [{ name: 'page', description: 'Shows a page.' }];
+
+    expect(
+      await collect(new LiteRtLmEngine(gemma).generate({ messages, tools })),
+    ).toBe('Hello```tool_call\ncall:page{html:<|"|><h3>Hi</h3><|"|>,}\n```');
+  });
+
+  it('keeps tool blocks as text without tools, for example for a summary', async () => {
+    const history = [
+      {
+        role: 'assistant' as const,
+        content: '```tool_call\n{"name": "x"}\n```',
+      },
+      { role: 'user' as const, content: 'Sum it up.' },
+    ];
+    await collect(new LiteRtLmEngine(gemma).generate({ messages: history }));
+
+    expect(conversations[0]?.preface).toEqual({ messages: [history[0]] });
   });
 
   it('points the Wasm loader of a worker to the Wasm files, not to the worker file', async () => {

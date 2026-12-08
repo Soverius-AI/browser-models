@@ -72,6 +72,11 @@
         </p>
       }
       <app-models-panel />
+      <ul>
+        @for (todo of todos(); track $index) {
+          <li>{{ todo }}</li>
+        }
+      </ul>
     </div>
   </header>
 

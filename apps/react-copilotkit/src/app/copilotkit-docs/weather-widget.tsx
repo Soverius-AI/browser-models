@@ -1,17 +1,13 @@
 // From the CopilotKit docs, useFrontendTool, "Tool with a custom render component":
 // https://docs.copilotkit.ai/reference/hooks/useFrontendTool
-import { z } from "zod";
+// Changed: the name, description and parameters are the shared ones of every example.
 import { ToolCallStatus, useFrontendTool } from "@copilotkit/react-core/v2";
+import { DemoTools } from "@soverius-ai/example-shared";
 
 export function WeatherWidget() {
   useFrontendTool(
     {
-      name: "getWeather",
-      description: "Fetch and display weather information for a city",
-      parameters: z.object({
-        city: z.string().describe("City name"),
-        units: z.enum(["celsius", "fahrenheit"]).default("celsius"),
-      }),
+      ...DemoTools.weather,
       // The docs fetch `/api/weather`. This example has no backend, so it answers locally.
       handler: async ({ city, units }) => {
         return JSON.stringify({ city, temperature: 21, units, conditions: "Sunny" });

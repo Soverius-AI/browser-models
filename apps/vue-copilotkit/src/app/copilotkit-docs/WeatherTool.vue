@@ -1,19 +1,15 @@
 <!-- The script of the docs' App.vue for the weather tool (same page as WeatherToolView.vue).
-     Two changes, both marked: the docs fetch `/api/weather` (this example has no backend), and
-     `render` needs a cast because the docs component does not match CopilotKit 1.88's typings. -->
+     Three changes: the name, description and parameters are the shared ones of every example;
+     the docs fetch `/api/weather` (this example has no backend), and `render` needs a cast
+     because the docs component does not match CopilotKit 1.91's typings. -->
 <script setup lang="ts">
 import type { Component } from "vue";
-import { z } from "zod";
 import { useFrontendTool } from "@copilotkit/vue/v2";
+import { DemoTools } from "@soverius-ai/example-shared";
 import WeatherToolView from "./WeatherToolView.vue";
 
 useFrontendTool({
-  name: "getWeather",
-  description: "Fetch and display weather information for a city",
-  parameters: z.object({
-    city: z.string().describe("City name"),
-    units: z.enum(["celsius", "fahrenheit"]).default("celsius"),
-  }),
+  ...DemoTools.weather,
   handler: async ({ city, units }) => {
     return JSON.stringify({ city, temperature: 21, units, conditions: "Sunny" });
   },

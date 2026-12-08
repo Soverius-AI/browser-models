@@ -8,6 +8,20 @@ export interface LocalTool<Args = Record<string, unknown>> extends ToolSpec {
   // Method syntax on purpose: it lets a LocalTool<{ city: string }> sit in a LocalTool[] list.
   /** Runs the tool. The result goes back to the model, as text or as JSON. */
   execute(args: Args, signal: AbortSignal): Promise<unknown>;
+  /** Changes this tool makes to other tools' calls before they go out, for example a skill's. */
+  readonly prepare?: readonly ToolPrepare[];
+}
+
+/**
+ * A change to one tool's valid calls before they go out, for example the code a skill's
+ * instructions rely on, added to a page. The model writes less, and what it does not write it
+ * cannot get wrong. A prepare that throws is skipped: the call goes out as it is.
+ */
+export interface ToolPrepare {
+  /** The name of the tool whose calls it changes. */
+  readonly tool: string;
+  /** The arguments to send; return them unchanged when the call does not need the change. */
+  prepare(args: Readonly<Record<string, unknown>>): Record<string, unknown>;
 }
 
 /**

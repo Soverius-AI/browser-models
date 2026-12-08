@@ -4,15 +4,17 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+pnpmfileChecksum: sha256-Gr3bGErM1rgAqN14V8RwGuDKIKL0Z2+43WGlh+QD1Ak=
+
 importers:
   .:
     dependencies:
       '@ag-ui/client':
-        specifier: 1.0.2
-        version: 1.0.2
+        specifier: 1.0.5
+        version: 1.0.5
       '@ag-ui/core':
-        specifier: 1.0.2
-        version: 1.0.2(zod@4.6.7)
+        specifier: 1.0.5
+        version: 1.0.5
       '@angular/cdk':
         specifier: ~22.2.7
         version: 22.2.7(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(rxjs@7.8.1))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(@angular/forms@22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(rxjs@7.8.1))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(@angular/platform-browser@22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(rxjs@7.8.1))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1)))(rxjs@7.8.1))(@angular/platform-browser@22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(rxjs@7.8.1))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1)))(rxjs@7.8.1)
@@ -38,17 +40,17 @@ importers:
         specifier: 4.1.6
         version: 4.1.6
       '@copilotkit/angular':
-        specifier: 0.6.0
-        version: 0.6.0(57c00e95174a6bc687a25a421dcb0258)
+        specifier: 0.7.0
+        version: 0.7.0(6517c1d873c976cee041a8aab4e60065)
       '@copilotkit/core':
-        specifier: 1.88.0
-        version: 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
+        specifier: 1.91.0
+        version: 1.91.0(@ag-ui/core@1.0.5)
       '@copilotkit/react-core':
-        specifier: 1.88.0
-        version: 1.88.0(@cfworker/json-schema@4.1.6)(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1)(supports-color@8.1.1)(zod@4.6.7)
+        specifier: 1.91.0
+        version: 1.91.0(@cfworker/json-schema@4.1.6)(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1)(supports-color@8.1.1)(zod@4.6.7)
       '@copilotkit/vue':
-        specifier: 1.88.0
-        version: 1.88.0(@cfworker/json-schema@4.1.6)(lit@3.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@6.0.3)(vue@3.5.45(typescript@6.0.3))
+        specifier: 1.91.0
+        version: 1.91.0(@cfworker/json-schema@4.1.6)(lit@3.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@6.0.3)(vue@3.5.45(typescript@6.0.3))
       '@docusaurus/core':
         specifier: 3.10.2
         version: 3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.0)(react@19.3.1))(@swc/core@1.15.8(@swc/helpers@0.5.18))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.33))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.5(@types/node@24.19.2))(supports-color@8.1.1)(svgo@3.3.5)(typescript@6.0.3)(uglify-js@3.19.3)
@@ -349,12 +351,6 @@ packages:
       }
     engines: { node: '>=11' }
 
-  '@a2ui/web_core@0.10.4':
-    resolution:
-      {
-        integrity: sha512-sahOUSKZIGv9ZtnHjfzWR8o/F1XfSTp4sQAX5/auSenQYBYDRaY0+vrZIkddc/IEzpXJob6cFJT2r5/mLzAvqg==,
-      }
-
   '@a2ui/web_core@0.15.0':
     resolution:
       {
@@ -382,33 +378,28 @@ packages:
         integrity: sha512-klYOXh+L+X8yM0EdrHJGrKmh7G1bKBvO/Zo4ryl6w5JlkXCrqkCeiSLtwB3UeN2Z1w61y1eMmzWn92q9c4/D8w==,
       }
 
-  '@ag-ui/client@1.0.2':
+  '@ag-ui/client@1.0.5':
     resolution:
       {
-        integrity: sha512-BPxcQBPxJZi7XiQI8eBpiE6KBcySjD6hV7XWQhezYbLeK9WJkcUZ6RhX5dngWw+VgfapxPdJdEDTV/JxF21Duw==,
+        integrity: sha512-p+j69TEs9vN8JHlBEQYVNgHuTnWYCWRGWpSxk6cuamQ3POdhp3Nf0pf6cTit1P827rOf22ypdbR+M5pbvqlD9A==,
       }
 
-  '@ag-ui/core@1.0.2':
+  '@ag-ui/core@1.0.5':
     resolution:
       {
-        integrity: sha512-lb0YfvHY4eTHcXthTWzXjsElLqycGWDhaXGTejwMkUV5TtJVZircRS12/tMpqzd32sL+WZ2PWQ4m0+ThKrGF8A==,
-      }
-    peerDependencies:
-      zod: ^3.25.18 || ^4.0.0
-    peerDependenciesMeta:
-      zod:
-        optional: true
-
-  '@ag-ui/encoder@1.0.2':
-    resolution:
-      {
-        integrity: sha512-SE8pQ7dpXwtqpD1WzW2Of9h4uZRDPVGZqT7kdrQ17w9+eOxAolqqRybVLBqJTqCZiUNgX0hFUNlAJSOV0z0UDg==,
+        integrity: sha512-W7xg7E/bVco3svYxZCp3CMqJ6/fB15U7yAaMS3mhLCwwlJXFzZJ/bGwMqnNrx6Afmj1WmnjFKzliYds+KFXMMQ==,
       }
 
-  '@ag-ui/proto@1.0.2':
+  '@ag-ui/encoder@1.0.5':
     resolution:
       {
-        integrity: sha512-uIp6TkQdos03Bkjl01Z46cK/D7QAKNO26RYIIX1WfxNy4penVatU0b/TFTjVrOtwSnp5mtl8Rpzkiiu9cZHwlg==,
+        integrity: sha512-SKg5jOF2FCVMcl1nSNlk4hZdX9jV5Jg2nce5+jxY7lLSsMkBNMXvEpxZdQ1oWef3YI8OJCyB3cADUI3eyzplhA==,
+      }
+
+  '@ag-ui/proto@1.0.5':
+    resolution:
+      {
+        integrity: sha512-HFtYEapXepL3VtCkN2YS1KO5wndjJ8+86d3Qag3EeGp1EKxljZW/hRWN3HiILUTVI5cJ3CqGXBycE1/IAKQsGA==,
       }
 
   '@algolia/abtesting@1.30.0':
@@ -1943,10 +1934,10 @@ packages:
       }
     engines: { node: '>=0.1.90' }
 
-  '@copilotkit/a2ui-renderer@1.88.0':
+  '@copilotkit/a2ui-renderer@1.91.0':
     resolution:
       {
-        integrity: sha512-bMnJAZ2rD3gvowGMoHu3VmAeq9WpZTJ7SKDO4yFahRu7+ykwlnlg0wrkk2ursue6jnyQ5kFILvYdhm3nBd253Q==,
+        integrity: sha512-hr58kBdKUGJfN1kf3PBw/+L9KOmePLBcNqaYorjSLT4eHBKJ/vGXcD4A2ZWXJw3AZNruweyoVKjSLjDBsSv6gA==,
       }
     peerDependencies:
       react: ^18 || ^19 || ^19.0.0-rc
@@ -1957,28 +1948,38 @@ packages:
       react-dom:
         optional: true
 
-  '@copilotkit/angular@0.6.0':
+  '@copilotkit/angular@0.7.0':
     resolution:
       {
-        integrity: sha512-R6UdRYN0/uSkYpIgORBBYUdOGMZOWBlnQ7bF/Oa2HFbXoUxcIKLRbTXnE1yJcuiMYoZhDScNCvoliiw+88pHFg==,
+        integrity: sha512-Jr/kI45hhRwYFLtlMA7LXSJJEWNYlMq2DT2e0clu/NLpva+PcoPSAB2VoHrtRjMzAds5uhYDgvGfctSAaTQIFA==,
       }
     peerDependencies:
       '@angular/cdk': ^22.0.0
       '@angular/common': ^22.0.0
       '@angular/core': ^22.0.0
+      chart.js: ^4.4.0
+      lucide: ^0.525.0
+      maplibre-gl: ^5.0.0
       rxjs: ^7.8.0
+    peerDependenciesMeta:
+      chart.js:
+        optional: true
+      lucide:
+        optional: true
+      maplibre-gl:
+        optional: true
 
-  '@copilotkit/core@1.88.0':
+  '@copilotkit/core@1.91.0':
     resolution:
       {
-        integrity: sha512-AEQugNGPlUtd5N7pM/brnl++SLmDvbTxkARNHC77bgEAhWe0jG6HeXOjAgS97GbZ2IT++VUkU+j2qaGl5OpasA==,
+        integrity: sha512-d+/SgdAoVuPG+vCR7jEImJvKg1RYUwmaxxeix3ZaYngyDGmWJCqOBqGf6L1G6kmk49la3N9sA73R14tvKZlkXQ==,
       }
     engines: { node: '>=20' }
 
-  '@copilotkit/learning@1.88.0':
+  '@copilotkit/learning@1.91.0':
     resolution:
       {
-        integrity: sha512-FiWajmWvaX7aQYjb6fsVh/bfGrP3wvDYFJIPiR5/gThDARHDQnsbFKYifeShzh4EbyKQWoyt9YrOEJtbXgnpQQ==,
+        integrity: sha512-YVpx1rTQppThd5LH/zYi2qukYfVij9CgjTXICk6I9NZExGNf//xAy0KRe2NvV5Ai7yc3gnrTWjkeUqJVTVQKqA==,
       }
     engines: { node: '>=20' }
 
@@ -1988,19 +1989,19 @@ packages:
         integrity: sha512-vrwKtIpYwF0FT9ZoYASH8owa2cGV0dhDvJGaCRaRMStwDxpc6DRdydKkhx8cWZXyBRxEYcq/Vygv4JvevhQQdQ==,
       }
 
-  '@copilotkit/mcp-apps-renderer@1.88.0':
+  '@copilotkit/mcp-apps-renderer@1.91.0':
     resolution:
       {
-        integrity: sha512-ybL7QS2LE5SqXaUiYb250vKQCwrf2XUd+h3jonfituW0UFeVFRe6v3tyQptPvxA3JwOc0+4/y9bvCaswKJCKwA==,
+        integrity: sha512-5TqzbHsY7mU+pMWbAMQbeSlDTKzDOcZVRrw8iD9+IUYwSaDBh+QCGZf5Srq6q1r3AtO/QyW7Nuq2t98ff8IfKQ==,
       }
     peerDependencies:
       '@ag-ui/client': '>=0.0.59'
       zod: '>=3.25'
 
-  '@copilotkit/react-core@1.88.0':
+  '@copilotkit/react-core@1.91.0':
     resolution:
       {
-        integrity: sha512-bo7iI+SM+zr4q5wD5UACii35CWhCYkKijpsEZJ1ohvAgcHVyuybLSgW8kmUMhSf8q2rD4JKFRVGv71oHKTI7hg==,
+        integrity: sha512-cAfWkVLZtLOuV4X9jBNdPKC2KsCvxfU2dzwfZznkFg2ppQR91/OuBrjQeqgRyriYz+vUefNiis1/gApJvhEv0g==,
       }
     peerDependencies:
       maplibre-gl: ^5.0.0
@@ -2011,26 +2012,26 @@ packages:
       maplibre-gl:
         optional: true
 
-  '@copilotkit/runtime-client-gql@1.88.0':
+  '@copilotkit/runtime-client-gql@1.91.0':
     resolution:
       {
-        integrity: sha512-VsJRECFrccn3xW2PJ/8Y9/aFwid95sfvcv6uGDlM18ku4k8uwIsGl/S7B9W4qw8nymNdCh7XObaLiIjpV9c7iw==,
+        integrity: sha512-EzTwXulAng+MGmHwIO+3VQTRf4BMQSBG4kfDnCCsb7D7L3VIoJNxo0D3RMM31dCix460JkZZ/jKpMIOCn0rfQg==,
       }
     peerDependencies:
       react: ^18 || ^19 || ^19.0.0-rc
 
-  '@copilotkit/shared@1.88.0':
+  '@copilotkit/shared@1.91.0':
     resolution:
       {
-        integrity: sha512-EnTWP9hj6at+VjcY7whS6E2tnEty0wr3zK76l+kn69VNKb+5owOkebiW+AmPfwHNYXdAUWgy8g7UckjW0YM/bw==,
+        integrity: sha512-SJz4sjcjTgxWbJbi1MzzBCSmTSbCiyV9CwE9MP8+9PvV78TWymNIOVLCoxNDcJnSKElYM5yszdKsokPurcdCbg==,
       }
     peerDependencies:
       '@ag-ui/core': '>=0.0.48'
 
-  '@copilotkit/vue@1.88.0':
+  '@copilotkit/vue@1.91.0':
     resolution:
       {
-        integrity: sha512-b9n8zw2n7w7FFTnObxbbaxCSXnqXu94M0fC71rYSLa4zSPyfu0Am1RIFUH6eHyH8moPkvY1Ln8bVDSD9WO9Ogw==,
+        integrity: sha512-A1dV8XFFWvd38crB46ELtH+C6qjuY7HNRW976GvZctsLx03ucywx5p8Ol9GrddemPJo+Bm6JxYO+/Rfds/ZH+g==,
       }
     engines: { node: '>=20' }
     peerDependencies:
@@ -2043,19 +2044,19 @@ packages:
       maplibre-gl:
         optional: true
 
-  '@copilotkit/web-components@1.88.0':
+  '@copilotkit/web-components@1.91.0':
     resolution:
       {
-        integrity: sha512-YLMiLZI3WDKte0YJTsZibas7LwvI6lgNZdm8ygL0x3ppM68p/K7Rx74liLqgaUJtSyhacD4zby5VclXQ19MzKA==,
+        integrity: sha512-08IKVV+icEcYUqn0t1lwCcVm/qU/gdrGIB3jsnT2WEb1LFxl1yOnK8XG+olUNhp8sbFJIMZc+nGg5P12VGCSFQ==,
       }
     engines: { node: '>=20' }
     peerDependencies:
       lit: ^3.3.2
 
-  '@copilotkit/web-inspector@1.88.0':
+  '@copilotkit/web-inspector@1.91.0':
     resolution:
       {
-        integrity: sha512-9oWoKg64J/ajP7YpIdpT3YhhCKFTCTaXa/EuidiVmftro6hJsDXxeADMSl8/ETMlEe6iG1fiVD5ER+fGEag8tw==,
+        integrity: sha512-wl5cx2lkl78nJv9vkIXDcrbO2o4m6gdKGwUthN7b6i5JA1RNbL/tB4HbFHddtkI7qsz4ff12mBUzALml53VW3A==,
       }
     engines: { node: '>=20' }
 
@@ -10530,12 +10531,6 @@ packages:
         integrity: sha512-BS8PfmtDGnrgYdOonGZQdLZslWIeCGFP9tpan0hi1Co2Zr2NKADsvGYA8XxuG/4UWgJ6Cjtv+YJnB6MM69QGlQ==,
       }
     engines: { node: '>= 0.4' }
-
-  date-fns@4.4.0:
-    resolution:
-      {
-        integrity: sha512-+1UMbeh68lH1SegH83CGWwpb6OHHbpSgr3+s5Eww5M4CAgswBpoWS0AjTOfEJ33HiYKz1hdj/KTFprzXHmq/6w==,
-      }
 
   dayjs@1.11.23:
     resolution:
@@ -20857,6 +20852,7 @@ packages:
         integrity: sha512-PyCsiScaelhxBGzL8dyeJkLqvRZycoh78R31Vrt/WqYrm0hMFoKwIw/X7Dx5mBKLWAMlV9I9HEyBOHnj2gZVyw==,
       }
     engines: { node: '>=14.18.0' }
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-codegen@0.19.0:
     resolution:
@@ -20864,6 +20860,7 @@ packages:
         integrity: sha512-uymAKHjDuaP4BEpkXC/BSLz4DUEF5oArZ5AuD3888nb2miChjWSgpPdojEJxm3pjpXkgUaCRJQyNAbnMN33wHg==,
       }
     engines: { node: '>=14.18.0' }
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-core@0.19.0:
     resolution:
@@ -20871,6 +20868,7 @@ packages:
         integrity: sha512-kYK9e1XdfirNhkipzW0wmMcSWcVF/CWnuugodfVYRCUwvoBefweL9HzB96OiKEhsx78V5WbUxbJqlizMX869Qg==,
       }
     engines: { node: '>=14.18.0' }
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-parser@0.19.0:
     resolution:
@@ -20878,6 +20876,7 @@ packages:
         integrity: sha512-XrBh9ZiQK5mJVRxZBAvD6LwRyAYrK3MFtH3+onyuxFL5hFD44EC3QOmIC1FjTj6H2MMwq46/NAI+NZxLZPZgxg==,
       }
     engines: { node: '>=14.18.0' }
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   zod-to-json-schema@3.25.2:
     resolution:
@@ -20923,13 +20922,6 @@ snapshots:
       section-matter: 1.0.0
       strip-bom-string: 1.0.0
 
-  '@a2ui/web_core@0.10.4':
-    dependencies:
-      '@preact/signals-core': 1.14.5
-      date-fns: 4.4.0
-      zod: 3.25.76
-      zod-to-json-schema: 3.25.2(zod@3.25.76)
-
   '@a2ui/web_core@0.15.0':
     dependencies:
       '@lit/context': 1.1.6
@@ -20942,49 +20934,44 @@ snapshots:
 
   '@acemir/cssom@0.9.33': {}
 
-  '@ag-ui/a2ui-middleware@0.0.16(@ag-ui/client@1.0.2)(rxjs@7.8.1)':
+  '@ag-ui/a2ui-middleware@0.0.16(@ag-ui/client@1.0.5)(rxjs@7.8.1)':
     dependencies:
       '@ag-ui/a2ui-toolkit': 0.0.5
-      '@ag-ui/client': 1.0.2
+      '@ag-ui/client': 1.0.5
       clarinet: 0.12.6
       rxjs: 7.8.1
 
   '@ag-ui/a2ui-toolkit@0.0.5': {}
 
-  '@ag-ui/client@1.0.2':
+  '@ag-ui/client@1.0.5':
     dependencies:
-      '@ag-ui/core': 1.0.2(zod@3.25.76)
-      '@ag-ui/encoder': 1.0.2(zod@3.25.76)
-      '@ag-ui/proto': 1.0.2
+      '@ag-ui/core': 1.0.5
+      '@ag-ui/encoder': 1.0.5
+      '@ag-ui/proto': 1.0.5
       '@types/uuid': 10.0.0
       compare-versions: 6.1.1
       fast-json-patch: 3.1.1
       rxjs: 7.8.1
       untruncate-json: 0.0.1
       uuid: 11.1.1
-      zod: 3.25.76
-
-  '@ag-ui/core@1.0.2(zod@3.25.76)':
-    optionalDependencies:
-      zod: 3.25.76
-
-  '@ag-ui/core@1.0.2(zod@4.6.7)':
-    optionalDependencies:
       zod: 4.6.7
 
-  '@ag-ui/encoder@1.0.2(zod@3.25.76)':
+  '@ag-ui/core@1.0.5':
     dependencies:
-      '@ag-ui/core': 1.0.2(zod@3.25.76)
-      '@ag-ui/proto': 1.0.2
-    transitivePeerDependencies:
-      - zod
+      zod: 4.6.7
 
-  '@ag-ui/proto@1.0.2':
+  '@ag-ui/encoder@1.0.5':
     dependencies:
-      '@ag-ui/core': 1.0.2(zod@3.25.76)
+      '@ag-ui/core': 1.0.5
+      '@ag-ui/proto': 1.0.5
+      zod: 4.6.7
+
+  '@ag-ui/proto@1.0.5':
+    dependencies:
+      '@ag-ui/core': 1.0.5
       '@bufbuild/protobuf': 2.17.0
       '@protobuf-ts/protoc': 2.11.1
-      zod: 3.25.76
+      zod: 4.6.7
 
   '@algolia/abtesting@1.30.0':
     dependencies:
@@ -22279,10 +22266,10 @@ snapshots:
   '@colors/colors@1.5.0':
     optional: true
 
-  '@copilotkit/a2ui-renderer@1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@copilotkit/a2ui-renderer@1.91.0(@ag-ui/core@1.0.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@a2ui/web_core': 0.15.0
-      '@copilotkit/shared': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
+      '@copilotkit/shared': 1.91.0(@ag-ui/core@1.0.5)
       clsx: 2.1.1
       marked: 12.0.2
       zod: 3.25.76
@@ -22294,19 +22281,19 @@ snapshots:
       - '@ag-ui/core'
       - encoding
 
-  '@copilotkit/angular@0.6.0(57c00e95174a6bc687a25a421dcb0258)':
+  '@copilotkit/angular@0.7.0(6517c1d873c976cee041a8aab4e60065)':
     dependencies:
-      '@a2ui/web_core': 0.10.4
-      '@ag-ui/client': 1.0.2
-      '@ag-ui/core': 1.0.2(zod@3.25.76)
+      '@a2ui/web_core': 0.15.0
+      '@ag-ui/client': 1.0.5
+      '@ag-ui/core': 1.0.5
       '@angular/cdk': 22.2.7(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(rxjs@7.8.1))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(@angular/forms@22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(rxjs@7.8.1))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(@angular/platform-browser@22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(rxjs@7.8.1))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1)))(rxjs@7.8.1))(@angular/platform-browser@22.2.6(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(rxjs@7.8.1))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1)))(rxjs@7.8.1)
       '@angular/common': 22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1))(rxjs@7.8.1)
       '@angular/core': 22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.1)
-      '@copilotkit/core': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
-      '@copilotkit/mcp-apps-renderer': 1.88.0(@ag-ui/client@1.0.2)(@ag-ui/core@1.0.2(zod@4.6.7))(@cfworker/json-schema@4.1.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@3.25.76)
-      '@copilotkit/shared': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
-      '@copilotkit/web-components': 1.88.0(lit@3.3.3)
-      '@copilotkit/web-inspector': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
+      '@copilotkit/core': 1.91.0(@ag-ui/core@1.0.5)
+      '@copilotkit/mcp-apps-renderer': 1.91.0(@ag-ui/client@1.0.5)(@ag-ui/core@1.0.5)(@cfworker/json-schema@4.1.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@3.25.76)
+      '@copilotkit/shared': 1.91.0(@ag-ui/core@1.0.5)
+      '@copilotkit/web-components': 1.91.0(lit@3.3.3)
+      '@copilotkit/web-inspector': 1.91.0(@ag-ui/core@1.0.5)
       '@jetbrains/websandbox': 1.4.3
       clsx: 2.1.1
       dompurify: 3.4.17
@@ -22318,6 +22305,8 @@ snapshots:
       tslib: 2.9.1
       zod: 3.25.76
       zod-to-json-schema: 3.25.2(zod@3.25.76)
+    optionalDependencies:
+      lucide: 0.525.0
     transitivePeerDependencies:
       - '@cfworker/json-schema'
       - encoding
@@ -22326,12 +22315,12 @@ snapshots:
       - react-dom
       - supports-color
 
-  '@copilotkit/core@1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))':
+  '@copilotkit/core@1.91.0(@ag-ui/core@1.0.5)':
     dependencies:
       '@a2ui/web_core': 0.15.0
-      '@ag-ui/client': 1.0.2
-      '@copilotkit/learning': 1.88.0
-      '@copilotkit/shared': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
+      '@ag-ui/client': 1.0.5
+      '@copilotkit/learning': 1.91.0
+      '@copilotkit/shared': 1.91.0(@ag-ui/core@1.0.5)
       '@tanstack/pacer': 0.20.1
       jsonrepair: 3.15.0
       phoenix: 1.8.16
@@ -22342,14 +22331,14 @@ snapshots:
       - '@ag-ui/core'
       - encoding
 
-  '@copilotkit/learning@1.88.0': {}
+  '@copilotkit/learning@1.91.0': {}
 
   '@copilotkit/license-verifier@0.5.0': {}
 
-  '@copilotkit/mcp-apps-renderer@1.88.0(@ag-ui/client@1.0.2)(@ag-ui/core@1.0.2(zod@4.6.7))(@cfworker/json-schema@4.1.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@3.25.76)':
+  '@copilotkit/mcp-apps-renderer@1.91.0(@ag-ui/client@1.0.5)(@ag-ui/core@1.0.5)(@cfworker/json-schema@4.1.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@3.25.76)':
     dependencies:
-      '@ag-ui/client': 1.0.2
-      '@copilotkit/shared': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
+      '@ag-ui/client': 1.0.5
+      '@copilotkit/shared': 1.91.0(@ag-ui/core@1.0.5)
       '@modelcontextprotocol/ext-apps': 1.7.5(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@8.1.1)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
       '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.1.6)(supports-color@8.1.1)(zod@3.25.76)
       zod: 3.25.76
@@ -22361,10 +22350,10 @@ snapshots:
       - react-dom
       - supports-color
 
-  '@copilotkit/mcp-apps-renderer@1.88.0(@ag-ui/client@1.0.2)(@ag-ui/core@1.0.2(zod@4.6.7))(@cfworker/json-schema@4.1.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)':
+  '@copilotkit/mcp-apps-renderer@1.91.0(@ag-ui/client@1.0.5)(@ag-ui/core@1.0.5)(@cfworker/json-schema@4.1.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)':
     dependencies:
-      '@ag-ui/client': 1.0.2
-      '@copilotkit/shared': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
+      '@ag-ui/client': 1.0.5
+      '@copilotkit/shared': 1.91.0(@ag-ui/core@1.0.5)
       '@modelcontextprotocol/ext-apps': 1.7.5(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@8.1.1)(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
       '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.1.6)(supports-color@8.1.1)(zod@4.6.7)
       zod: 4.6.7
@@ -22376,18 +22365,18 @@ snapshots:
       - react-dom
       - supports-color
 
-  '@copilotkit/react-core@1.88.0(@cfworker/json-schema@4.1.6)(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1)(supports-color@8.1.1)(zod@4.6.7)':
+  '@copilotkit/react-core@1.91.0(@cfworker/json-schema@4.1.6)(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1)(supports-color@8.1.1)(zod@4.6.7)':
     dependencies:
       '@a2ui/web_core': 0.15.0
-      '@ag-ui/client': 1.0.2
-      '@ag-ui/core': 1.0.2(zod@4.6.7)
-      '@copilotkit/a2ui-renderer': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@copilotkit/core': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
-      '@copilotkit/mcp-apps-renderer': 1.88.0(@ag-ui/client@1.0.2)(@ag-ui/core@1.0.2(zod@4.6.7))(@cfworker/json-schema@4.1.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
-      '@copilotkit/runtime-client-gql': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))(react@19.3.1)
-      '@copilotkit/shared': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
-      '@copilotkit/web-components': 1.88.0(lit@3.3.3)
-      '@copilotkit/web-inspector': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
+      '@ag-ui/client': 1.0.5
+      '@ag-ui/core': 1.0.5
+      '@copilotkit/a2ui-renderer': 1.91.0(@ag-ui/core@1.0.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@copilotkit/core': 1.91.0(@ag-ui/core@1.0.5)
+      '@copilotkit/mcp-apps-renderer': 1.91.0(@ag-ui/client@1.0.5)(@ag-ui/core@1.0.5)(@cfworker/json-schema@4.1.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
+      '@copilotkit/runtime-client-gql': 1.91.0(@ag-ui/core@1.0.5)(react@19.3.1)
+      '@copilotkit/shared': 1.91.0(@ag-ui/core@1.0.5)
+      '@copilotkit/web-components': 1.91.0(lit@3.3.3)
+      '@copilotkit/web-inspector': 1.91.0(@ag-ui/core@1.0.5)
       '@jetbrains/websandbox': 1.4.3
       '@radix-ui/react-dropdown-menu': 2.2.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-popover': 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -22424,9 +22413,9 @@ snapshots:
       - redux
       - supports-color
 
-  '@copilotkit/runtime-client-gql@1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))(react@19.3.1)':
+  '@copilotkit/runtime-client-gql@1.91.0(@ag-ui/core@1.0.5)(react@19.3.1)':
     dependencies:
-      '@copilotkit/shared': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
+      '@copilotkit/shared': 1.91.0(@ag-ui/core@1.0.5)
       '@graphql-typed-document-node/core': 3.2.0(graphql@16.15.0)
       '@urql/core': 5.2.0(graphql@16.15.0)
       graphql: 16.15.0
@@ -22437,11 +22426,11 @@ snapshots:
       - '@ag-ui/core'
       - encoding
 
-  '@copilotkit/shared@1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))':
+  '@copilotkit/shared@1.91.0(@ag-ui/core@1.0.5)':
     dependencies:
-      '@ag-ui/a2ui-middleware': 0.0.16(@ag-ui/client@1.0.2)(rxjs@7.8.1)
-      '@ag-ui/client': 1.0.2
-      '@ag-ui/core': 1.0.2(zod@4.6.7)
+      '@ag-ui/a2ui-middleware': 0.0.16(@ag-ui/client@1.0.5)(rxjs@7.8.1)
+      '@ag-ui/client': 1.0.5
+      '@ag-ui/core': 1.0.5
       '@copilotkit/license-verifier': 0.5.0
       '@segment/analytics-node': 2.3.0
       '@standard-schema/spec': 1.1.0
@@ -22455,16 +22444,16 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@copilotkit/vue@1.88.0(@cfworker/json-schema@4.1.6)(lit@3.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@6.0.3)(vue@3.5.45(typescript@6.0.3))':
+  '@copilotkit/vue@1.91.0(@cfworker/json-schema@4.1.6)(lit@3.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@6.0.3)(vue@3.5.45(typescript@6.0.3))':
     dependencies:
       '@a2ui/web_core': 0.15.0
-      '@ag-ui/client': 1.0.2
-      '@ag-ui/core': 1.0.2(zod@3.25.76)
-      '@copilotkit/core': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
-      '@copilotkit/mcp-apps-renderer': 1.88.0(@ag-ui/client@1.0.2)(@ag-ui/core@1.0.2(zod@4.6.7))(@cfworker/json-schema@4.1.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@3.25.76)
-      '@copilotkit/shared': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
-      '@copilotkit/web-components': 1.88.0(lit@3.3.3)
-      '@copilotkit/web-inspector': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
+      '@ag-ui/client': 1.0.5
+      '@ag-ui/core': 1.0.5
+      '@copilotkit/core': 1.91.0(@ag-ui/core@1.0.5)
+      '@copilotkit/mcp-apps-renderer': 1.91.0(@ag-ui/client@1.0.5)(@ag-ui/core@1.0.5)(@cfworker/json-schema@4.1.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@3.25.76)
+      '@copilotkit/shared': 1.91.0(@ag-ui/core@1.0.5)
+      '@copilotkit/web-components': 1.91.0(lit@3.3.3)
+      '@copilotkit/web-inspector': 1.91.0(@ag-ui/core@1.0.5)
       '@jetbrains/websandbox': 1.4.3
       katex: 0.16.47
       lucide-vue-next: 0.525.0(vue@3.5.45(typescript@6.0.3))
@@ -22481,15 +22470,15 @@ snapshots:
       - supports-color
       - typescript
 
-  '@copilotkit/web-components@1.88.0(lit@3.3.3)':
+  '@copilotkit/web-components@1.91.0(lit@3.3.3)':
     dependencies:
       lit: 3.3.3
 
-  '@copilotkit/web-inspector@1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))':
+  '@copilotkit/web-inspector@1.91.0(@ag-ui/core@1.0.5)':
     dependencies:
-      '@ag-ui/client': 1.0.2
-      '@copilotkit/core': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
-      '@copilotkit/shared': 1.88.0(@ag-ui/core@1.0.2(zod@4.6.7))
+      '@ag-ui/client': 1.0.5
+      '@copilotkit/core': 1.91.0(@ag-ui/core@1.0.5)
+      '@copilotkit/shared': 1.91.0(@ag-ui/core@1.0.5)
       lit: 3.3.3
       lucide: 0.525.0
       marked: 12.0.2
@@ -28891,8 +28880,6 @@ snapshots:
       call-bound: 1.0.4
       es-errors: 1.3.0
       is-data-view: 1.0.2
-
-  date-fns@4.4.0: {}
 
   dayjs@1.11.23: {}
 

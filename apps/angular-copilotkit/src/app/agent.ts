@@ -8,6 +8,7 @@ import { WebMcpTools } from '@soverius-ai/browser-models-tools/webmcp';
 import {
   Context7Tools,
   createExampleModels,
+  exampleSkills,
   currentTime,
   modelFromUrl,
 } from '@soverius-ai/example-shared';
@@ -17,11 +18,12 @@ import {
 const engines = createExampleModels();
 
 // 2. Tool calling (@soverius-ai/browser-models-tools): a tool of the agent, the page's WebMCP
-//    tools, and Context7 over MCP (off unless the page is opened with `?mcp=context7`). The
-//    tools CopilotKit registers in the page come with every run by themselves.
+//    tools, Context7 over MCP (off unless the page is opened with `?mcp=context7`), and skills
+//    the model reads when a task needs them. The tools CopilotKit registers in the page come
+//    with every run by themselves.
 export const context7 = new Context7Tools();
 const tools = new ToolCalling({
-  localTools: [currentTime, new WebMcpTools(), context7],
+  localTools: [currentTime, new WebMcpTools(), context7, exampleSkills],
   // A generated page whose script looks for elements the page lacks goes back to the model.
   checks: [new SandboxedUiCheck()],
 });

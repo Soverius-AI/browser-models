@@ -55,11 +55,11 @@ for await (const part of engine.generate({
 show(parser.end()); // the text held back at the end
 ```
 
-| `OutputPart.kind`                                 | When                                                            |
-| ------------------------------------------------- | --------------------------------------------------------------- |
-| `text`                                            | answer text                                                     |
-| `reasoning`, `reasoning-end`                      | inside `<think>`, then the block closed                         |
-| `tool-call-partial`, `tool-call`, `tool-call-cut` | a ` ```tool_call ` block: growing, complete, cut off by the end |
+| `OutputPart.kind`                                 | When                                                                                                  |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `text`                                            | answer text                                                                                           |
+| `reasoning`, `reasoning-end`                      | inside `<think>`, then the block closed                                                               |
+| `tool-call-partial`, `tool-call`, `tool-call-cut` | a tool call block ([formats](../tools/repair.md#call-formats)): growing, complete, cut off by the end |
 
 ## Stop
 

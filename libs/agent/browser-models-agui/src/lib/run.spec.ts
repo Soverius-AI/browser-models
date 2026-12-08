@@ -211,6 +211,20 @@ describe('AgentRun with tools of your own', () => {
     ).toEqual([{ message: 'The MCP server is down.' }]);
   });
 
+  it('gives an engine with native tools the tools instead of the instructions', async () => {
+    const tools = new FakeTools();
+    const model = { ...engine(call, 'It is there.'), supportsTools: true };
+    await events({ engine: model, input: input(), tools });
+
+    expect(model.requests[0]?.messages[0]?.role).toBe('user');
+    expect(model.requests.map((request) => request.tools)).toEqual([
+      [{ name: 'lookup', description: 'Looks up' }],
+      [{ name: 'lookup', description: 'Looks up' }],
+    ]);
+    // Its calls are checked like any other.
+    expect(tools.checked).toEqual(['{"name": "lookup", "arguments": {}}']);
+  });
+
   it("ends the run at a call to a client's tool", async () => {
     const model = engine(
       '```tool_call\n{"name": "showChart", "arguments": {}}\n```',

@@ -6,9 +6,12 @@ import {
   sandboxDesignSkill,
   statusBadge,
 } from '@soverius-ai/example-shared';
+import { useState } from 'react';
 import { agent, context7, models } from './agent';
+import { BackgroundTool } from './background-tool';
 import { TodoManager } from './copilotkit-docs/todo-manager';
 import { WeatherWidget } from './copilotkit-docs/weather-widget';
+import { IncidentCard } from './incident-card';
 import { modelActivityRenderer } from './model-activity';
 import { ModelsPanel } from './models-panel';
 import { TripPlan } from './trip-plan';
@@ -20,6 +23,7 @@ const activityRenderers = [modelActivityRenderer];
 
 export function App() {
   const state = useModelStore(models);
+  const [background, setBackground] = useState('');
   useDevtools(agent, import.meta.env.DEV || devtoolsFromUrl());
 
   return (
@@ -31,7 +35,7 @@ export function App() {
       openGenerativeUI={openGenerativeUI}
       renderActivityMessages={activityRenderers}
     >
-      <main className="flex h-full flex-col">
+      <main className="flex h-full flex-col" style={{ background }}>
         <header className="border-b border-base-300 bg-base-100">
           <nav className="navbar min-h-14 flex-wrap gap-2 px-4">
             <a
@@ -115,8 +119,11 @@ export function App() {
               </p>
             )}
             <ModelsPanel />
+            {/* The same tools in every example, in this order: it is the order in the prompt. */}
             <TodoManager />
             <WeatherWidget />
+            <IncidentCard />
+            <BackgroundTool onChange={setBackground} />
             <TripPlan />
           </div>
         </header>

@@ -45,6 +45,8 @@ export class LiteRtLmEngine implements Engine {
   readonly id: string;
   readonly kind = EngineKind.LiteRtLm;
   readonly supportsConstraint = false;
+  /** LiteRT-LM declares tools with the chat template in the model file. */
+  readonly supportsTools = true;
   readonly #model: string;
   readonly #options: LiteRtLmOptions;
   readonly #cache = liteRtLmCache();
@@ -224,9 +226,17 @@ async function startInWorker(
 
   return {
     contextWindowSize,
-    async *generate({ messages, signal }) {
+    async *generate({ messages, tools, signal }) {
       signal?.throwIfAborted();
       const id = nextId++;
+      // Only what the model reads: a tool of the agent has functions, and no message can.
+      const specs = (tools ?? []).map(({ name, description, parameters }) => ({
+        name,
+        description,
+        ...(parameters ? { parameters } : {}),
+      }));
+      // Posted first: a message that cannot be sent throws here, before a reply waits for it.
+      post({ type: 'generate', id, messages, tools: specs });
       const parts = new AsyncQueue<EnginePart>();
       let end!: () => void;
       const ended = new Promise<void>((resolve) => (end = resolve));
@@ -235,7 +245,6 @@ async function startInWorker(
       signal?.addEventListener('abort', stop);
       let finished = false;
       try {
-        post({ type: 'generate', id, messages });
         for await (const part of parts) {
           // A part the worker sent before it got the abort is not the caller's any more.
           signal?.throwIfAborted();

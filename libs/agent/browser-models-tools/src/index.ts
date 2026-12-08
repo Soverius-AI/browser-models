@@ -29,4 +29,10 @@ export {
   type RepairStep,
 } from './lib/repair.ts';
 export { ArgumentsSchema, type SchemaCheck } from './lib/schema.ts';
-export type { LocalTool, LocalToolSource, ToolCheck } from './lib/tools.ts';
+export { Skills, type Skill } from './lib/skills.ts';
+export type {
+  LocalTool,
+  LocalToolSource,
+  ToolCheck,
+  ToolPrepare,
+} from './lib/tools.ts';

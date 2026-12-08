@@ -62,9 +62,29 @@ export class ActiveTools implements RunTools {
     return this.#repair.readPartial(raw);
   }
 
-  check(raw: string, prompt: readonly ChatMessage[]): Promise<CheckedCall> {
+  async check(
+    raw: string,
+    prompt: readonly ChatMessage[],
+  ): Promise<CheckedCall> {
     this.#prompt = prompt;
-    return this.#repair.repair(raw);
+    const checked = await this.#repair.repair(raw);
+    return checked.ok
+      ? { ...checked, call: this.#prepare(checked.call) }
+      : checked;
+  }
+
+  /** The call with the changes local tools make to it (see `LocalTool.prepare`). */
+  #prepare(call: ToolCall): ToolCall {
+    let args = call.arguments;
+    for (const own of this.#local.flatMap((tool) => tool.prepare ?? [])) {
+      if (own.tool !== call.name) continue;
+      try {
+        args = own.prepare(args);
+      } catch {
+        // A failing prepare must not end the run: the call goes out as the model wrote it.
+      }
+    }
+    return args === call.arguments ? call : { ...call, arguments: args };
   }
 
   run(call: ToolCall): Promise<string> | undefined {

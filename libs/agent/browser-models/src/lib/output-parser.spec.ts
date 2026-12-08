@@ -62,6 +62,50 @@ describe('OutputParser', () => {
     );
   });
 
+  it("reads Gemma 4's own tool call tokens as a JSON call", () => {
+    const call =
+      'Sure.<|tool_call>call:showUi{html:<|"|><p class="a">Hi\n</p><|"|>,height:300}<tool_call|>';
+    for (const seed of [1, 2, 3, 42]) {
+      expect(parseInChunks(call, seed)).toEqual([
+        { kind: 'text', text: 'Sure.' },
+        {
+          kind: 'tool-call',
+          raw: '{"name": "showUi", "arguments": {html:"<p class=\\"a\\">Hi\\n</p>",height:300}}',
+        },
+      ]);
+    }
+  });
+
+  it('reads a Gemma 4 call that quotes its strings', () => {
+    expect(parseInChunks('<|tool_call>call:a{x:"1"}<tool_call|>', 4)).toEqual([
+      { kind: 'tool-call', raw: '{"name": "a", "arguments": {x:"1"}}' },
+    ]);
+  });
+
+  it("reads Gemma 4's syntax in any block, such as the fence an engine hands a call on in", () => {
+    const call = OutputParser.toolCall(
+      'call:page{html:<|"|><h3>Hi</h3><|"|>,}',
+    );
+    expect(parseInChunks(call, 5)).toEqual([
+      {
+        kind: 'tool-call',
+        raw: '{"name": "page", "arguments": {html:"<h3>Hi</h3>",}}',
+      },
+    ]);
+  });
+
+  it('drops a string delimiter where no string can start, as after a closed array', () => {
+    const call = '<|tool_call>call:page{run:["chart()"]<|"|>]}<tool_call|>';
+    for (const seed of [1, 2, 3]) {
+      expect(parseInChunks(call, seed)).toEqual([
+        {
+          kind: 'tool-call',
+          raw: '{"name": "page", "arguments": {run:["chart()"]]}}',
+        },
+      ]);
+    }
+  });
+
   it('keeps ordinary code fences as text', () => {
     const text = 'Example:\n```ts\nconst a = 1;\n```';
     expect(parseInChunks(text, 5)).toEqual([{ kind: 'text', text }]);
@@ -90,6 +134,27 @@ describe('OutputParser tool call previews', () => {
     expect(parser.push('` bye')).toEqual([
       { kind: 'tool-call', raw: '{"name": "a", "arguments": {}}' },
       { kind: 'text', text: ' bye' },
+    ]);
+  });
+});
+
+describe('OutputParser Gemma 4 tool call previews', () => {
+  it('keeps a Gemma 4 call open while it is written, without half a delimiter', () => {
+    const parser = new OutputParser();
+    expect(parser.push('<|tool_call>call:show')).toEqual([
+      { kind: 'tool-call-partial', raw: '{"name": "show' },
+    ]);
+    expect(parser.push('Ui{html:<|"|>Hi<|"')).toEqual([
+      {
+        kind: 'tool-call-partial',
+        raw: '{"name": "showUi", "arguments": {html:"Hi',
+      },
+    ]);
+    expect(parser.end()).toEqual([
+      {
+        kind: 'tool-call-cut',
+        raw: '{"name": "showUi", "arguments": {html:"Hi',
+      },
     ]);
   });
 });
@@ -143,6 +208,19 @@ describe('OutputParser tool blocks', () => {
     ]);
   });
 
+  it('writes a call whose arguments hold a ``` so that it is read back whole', () => {
+    const call = {
+      name: 'page',
+      arguments: { html: '<pre>```js\nlet a;\n```</pre>' },
+    };
+    const block = OutputParser.toolCall(JSON.stringify(call));
+
+    expect(OutputParser.readCalls(`Here.\n${block}`)).toEqual({
+      text: 'Here.',
+      calls: [call],
+    });
+  });
+
   it('writes a tool result as JSON with the name, which a model that echoes it never shows', () => {
     const block = OutputParser.toolResult('getWeather', 'Sunny, "22°C"\n');
     expect(block).toBe(
@@ -150,5 +228,41 @@ describe('OutputParser tool blocks', () => {
     );
     const parser = new OutputParser();
     expect([...parser.push(block), ...parser.end()]).toEqual([]);
+  });
+
+  it('reads the text and the calls of a message back, for an engine with native tools', () => {
+    const content = [
+      'Let me look.',
+      OutputParser.toolCall(
+        '{"name": "getWeather", "arguments": {"city": "Vienna"}}',
+      ),
+      OutputParser.toolCall('{"name": "pageTitle"}'),
+      OutputParser.toolCall('not a call'),
+    ].join('\n');
+
+    expect(OutputParser.readCalls(content)).toEqual({
+      text: 'Let me look.\n\n\n```tool_call\nnot a call\n```',
+      calls: [
+        { name: 'getWeather', arguments: { city: 'Vienna' } },
+        { name: 'pageTitle', arguments: {} },
+      ],
+    });
+  });
+
+  it('reads the results of a message back, only when it has nothing else', () => {
+    const results = [
+      OutputParser.toolResult('getWeather', 'Sunny'),
+      OutputParser.toolResult('error', 'Unknown tool'),
+    ].join('\n');
+
+    expect(OutputParser.readResults(results)).toEqual([
+      { name: 'getWeather', result: 'Sunny' },
+      { name: 'error', result: 'Unknown tool' },
+    ]);
+    expect(OutputParser.readResults(`Thanks!\n${results}`)).toBeUndefined();
+    expect(OutputParser.readResults('Hello')).toBeUndefined();
+    expect(
+      OutputParser.readResults('```tool_result\n{oops}\n```'),
+    ).toBeUndefined();
   });
 });

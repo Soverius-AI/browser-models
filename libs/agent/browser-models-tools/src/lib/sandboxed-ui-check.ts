@@ -24,6 +24,12 @@ const DEFINITIONS = [
 /** An id a script sets from something other than one string: `.id = name`, `.id = 'a' + i`. */
 const COMPUTED_ID =
   /(?:\.id\s*=(?!=)|setAttribute\(\s*['"`]id['"`]\s*,)\s*(?:(?!['"`])\S|(['"`])[^'"`]*\1\s*\+)/;
+/** A script that waits for a library's global: `if (!window.Chart)`, `typeof d3 === 'undefined'`. */
+const WAITS_FOR_GLOBAL =
+  /(?:!\s*window\s*\.\s*|typeof\s+(?:window\s*\.\s*)?)([A-Za-z_$][\w$]*)/;
+/** A page that loads a script from elsewhere: `<script src>`, or a script element it makes. */
+const LOADS_SCRIPT =
+  /<script\b[^>]*\ssrc\s*=|createElement\(\s*['"`]script['"`]\s*\)|import\s*\(/i;
 /** Compiles a script without running it; `await` is allowed at the top. */
 const AsyncFunction = Object.getPrototypeOf(async () => undefined)
   .constructor as new (code: string) => unknown;
@@ -52,9 +58,18 @@ export class SandboxedUiCheck implements ToolCheck {
     const expressions = (asArray(args['jsExpressions']) ?? []).map(String);
     const scripts = [asString(args['jsFunctions']) ?? '', ...expressions];
     return (
+      SandboxedUiCheck.#empty(html, scripts) ??
       SandboxedUiCheck.#syntax(scripts) ??
+      SandboxedUiCheck.#library(html, scripts.join('\n')) ??
       SandboxedUiCheck.#elements(html, scripts.join('\n'))
     );
+  }
+
+  /** A page without html and scripts shows nothing: the model stopped after the first parameters. */
+  static #empty(html: string, scripts: readonly string[]): string | undefined {
+    if (html.trim() || scripts.some((script) => script.trim()))
+      return undefined;
+    return 'the page is empty; write its html, and the scripts it needs';
   }
 
   static #syntax(scripts: readonly string[]): string | undefined {
@@ -71,10 +86,20 @@ export class SandboxedUiCheck implements ToolCheck {
     return undefined;
   }
 
+  /**
+   * A script that waits for a library's global while the page loads no library waits forever:
+   * the page stays empty, and nothing reports an error.
+   */
+  static #library(html: string, scripts: string): string | undefined {
+    const global = WAITS_FOR_GLOBAL.exec(
+      SandboxedUiCheck.#withoutComments(scripts),
+    )?.[1];
+    if (!global || LOADS_SCRIPT.test(`${html}\n${scripts}`)) return undefined;
+    return `the script waits for window.${global}, but the html loads no library; add the <script src='…'> that defines it to the html`;
+  }
+
   static #elements(html: string, scripts: string): string | undefined {
-    const script = scripts.replace(STRING_OR_COMMENT, (found) =>
-      found.startsWith('/') ? ' ' : found,
-    );
+    const script = SandboxedUiCheck.#withoutComments(scripts);
     // An id the script builds at run time cannot be checked.
     if (COMPUTED_ID.test(script)) return undefined;
     const defined = SandboxedUiCheck.#defined(`${html}\n${script}`);
@@ -119,5 +144,12 @@ export class SandboxedUiCheck implements ToolCheck {
     return new RegExp(
       `(?:\\b(?:if|while)\\s*\\(|[!&|])\\s*${name}(?!\\s*[.[(])|${name}\\s*(?:\\?|&&|\\|\\||[!=]==?)`,
     ).test(script);
+  }
+
+  /** The script without its comments; strings stay, so a `//` in one is not taken for a comment. */
+  static #withoutComments(script: string): string {
+    return script.replace(STRING_OR_COMMENT, (found) =>
+      found.startsWith('/') ? ' ' : found,
+    );
   }
 }

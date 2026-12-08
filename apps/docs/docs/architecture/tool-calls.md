@@ -33,6 +33,7 @@ repaired   START  ARGS {"days":"3"   CUSTOM  MESSAGES_SNAPSHOT {"days":3}  END
 - `MESSAGES_SNAPSHOT` = the run's input messages + this run's messages. AG-UI has no event to take back sent arguments.
 - Unknown tool name: nothing is streamed. Names are matched exactly, then without a prefix (`functions.`, `default_api.`), `()`, case and separators, then with one typo. A name that still matches no tool goes back to the model as an error listing the tool names, while steps are left.
 - The instructions show a real call of the simplest tool with a required parameter, with example values for its required arguments: small models copy a placeholder such as `<tool name>` as it is, and copy a large tool's example as their page.
+- An engine with [native tools](../engines/index.md#the-engines) gets the tools themselves instead of the instructions. It hands each call on as a ` ```tool_call ` block once the call is complete, so the steps above stay the same; only the streaming while the model writes is missing.
 - Without AG-UI, `ToolCallingAgent` runs the same steps on an engine and yields parts (`text`, `tool-call`, `tool-error` …) instead of events; a call is not streamed, and a call to a tool of the caller ends the run: [ToolCallingAgent](../tools/index.md#toolcallingagent).
 
 Details: [Repair & streaming](../tools/repair.md).

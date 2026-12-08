@@ -6,13 +6,17 @@ import {
   modelLabel,
   statusBadge,
 } from '@soverius-ai/example-shared';
+import { ref } from 'vue';
 import { agent, context7, models } from './agent';
+import BackgroundTool from './BackgroundTool.vue';
 import TodoManager from './copilotkit-docs/TodoManager.vue';
 import WeatherTool from './copilotkit-docs/WeatherTool.vue';
+import IncidentTool from './IncidentTool.vue';
 import ModelsPanel from './ModelsPanel.vue';
 import TripPlan from './TripPlan.vue';
 
 const state = useModelStore(models);
+const background = ref('');
 const baseUrl = import.meta.env.BASE_URL;
 useDevtools(agent, import.meta.env.DEV || devtoolsFromUrl());
 
@@ -22,7 +26,7 @@ function onModelChange(event: Event): void {
 </script>
 
 <template>
-  <main class="flex h-full flex-col">
+  <main class="flex h-full flex-col" :style="{ background }">
     <header class="border-b border-base-300 bg-base-100">
       <nav class="navbar min-h-14 flex-wrap gap-2 px-4">
         <a
@@ -96,8 +100,11 @@ function onModelChange(event: Event): void {
           {{ state.error }}
         </p>
         <ModelsPanel />
+        <!-- The same tools in every example, in this order: it is the order in the prompt. -->
         <TodoManager />
         <WeatherTool />
+        <IncidentTool />
+        <BackgroundTool @change="background = $event" />
         <TripPlan />
       </div>
     </header>
