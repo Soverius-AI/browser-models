@@ -20,7 +20,7 @@ const sandbox = { openGenerativeUI: { designSkill: sandboxDesignSkill } };
 const activityRenderers = [
   {
     activityType: MODEL_ACTIVITY,
-    // CopilotKit Vue 1.88 types `content` with its own zod 3 copy; the workspace uses zod 4.
+    // CopilotKit Vue 1.91 types `content` with its own zod 3 copy; the workspace uses zod 4.
     // CopilotKit only calls `safeParse`, which the zod 4 schema has, so the cast is safe.
     content:
       modelActivitySchema as unknown as VueActivityMessageRenderer<unknown>['content'],

@@ -215,6 +215,47 @@ new ToolCalling({
 });
 ```
 
+## Skills
+
+Instructions the model reads only when a task needs them, for example how to use a library. Each skill is a tool without arguments, named after the skill: the system prompt lists its name and description, and calling it returns the instructions.
+
+A skill can also bring code, like the scripts of an [Agent Skill](https://agentskills.io): `prepare` changes another tool's valid calls before they go out. A chart skill adds a `chart()` function to every page that calls it; the model then writes one line with its data instead of the library code, which a small model gets wrong (quotes, braces, a missing `<script>` or `<canvas>`).
+
+| `Skill`        | Meaning                                                                 |
+| -------------- | ----------------------------------------------------------------------- |
+| `name`         | short and unique, for example `charts`                                  |
+| `description`  | when to read it; all the model sees until it reads it                   |
+| `instructions` | what the tool returns                                                   |
+| `prepare`      | optional `{ tool, prepare(args) }[]`: the code the instructions rely on |
+
+```ts
+import { Skills, ToolCalling } from '@soverius-ai/browser-models-tools';
+
+const CHART = `function chart(type, labels, values) { /* load Chart.js, draw on a new canvas */ }`;
+
+const skills = new Skills([
+  {
+    name: 'charts',
+    description: 'Read before you draw a chart with generateSandboxedUi.',
+    instructions:
+      "Call chart(type, labels, values) in jsExpressions, for example [\"chart('bar', ['A', 'B'], [3, 5])\"].",
+    prepare: [
+      {
+        tool: 'generateSandboxedUi',
+        // Added to pages that call chart(); a page without one goes out as it is.
+        prepare: (args) =>
+          JSON.stringify(args).includes('chart(')
+            ? { ...args, jsFunctions: `${args['jsFunctions'] ?? ''}\n${CHART}` }
+            : args,
+      },
+    ],
+  },
+]);
+new ToolCalling({ localTools: [skills] });
+```
+
+A prepare that throws is skipped: the call goes out as the model wrote it. Any local tool can have `prepare`; a skill is the usual one.
+
 ## Frontend tools without CopilotKit
 
 The page declares its tools in `RunAgentInput.tools`, runs the calls, adds the results and runs again. CopilotKit does this by itself.

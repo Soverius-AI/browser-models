@@ -1,5 +1,5 @@
 import { ToolCallRepair } from './repair.ts';
-import type { ToolSpec } from '@soverius-ai/browser-models';
+import { OutputParser, type ToolSpec } from '@soverius-ai/browser-models';
 
 const tools: ToolSpec[] = [
   {
@@ -33,6 +33,107 @@ describe('ToolCallRepair', () => {
       call: { name: 'getWeather', arguments: { city: 'Vienna', days: 2 } },
       steps: ['json', 'name', 'coerce'],
     });
+  });
+
+  it('repairs a Gemma 4 call as OutputParser reads it: bare keys, multi-line strings', async () => {
+    const parser = new OutputParser();
+    const [part] = [
+      ...parser.push(
+        '<|tool_call>call:getWeather{city:"Vienna\nAustria",days:2}<tool_call|>',
+      ),
+      ...parser.end(),
+    ];
+    const raw = part?.kind === 'tool-call' ? part.raw : '';
+    const result = await new ToolCallRepair(tools).repair(raw);
+    expect(result).toEqual({
+      ok: true,
+      call: {
+        name: 'getWeather',
+        arguments: { city: 'Vienna\nAustria', days: 2 },
+      },
+      steps: ['json'],
+    });
+  });
+
+  // Written by Gemma 4 E2B: its own call syntax around a JSON call, named "tool_call".
+  it('tells the model where a call is no JSON, also for jsonrepair', async () => {
+    // An array the model never closed, as Gemma 4 writes it after a long script.
+    const raw =
+      '{"name": "get_weather", "arguments": {city: ["a", "b",days:"c() {\\n d"]}}';
+    const result = await new ToolCallRepair(tools).repair(raw);
+
+    expect(result).toEqual({
+      ok: false,
+      error: expect.stringMatching(
+        /^The tool call is no valid JSON near ".*days.*"\. Write the whole call again/,
+      ),
+    });
+  });
+
+  it('reads the call inside a Gemma 4 call that names no tool', async () => {
+    const parser = new OutputParser();
+    const [part] = [
+      ...parser.push(
+        '<|tool_call>call:tool_call\n{"name": "getWeather", "arguments": {"city": "Vienna"}}<tool_call|>',
+      ),
+      ...parser.end(),
+    ];
+    const raw = part?.kind === 'tool-call' ? part.raw : '';
+    const result = await new ToolCallRepair(tools).repair(raw);
+    expect(result).toEqual({
+      ok: true,
+      call: { name: 'getWeather', arguments: { city: 'Vienna' } },
+      steps: ['name'],
+    });
+  });
+
+  // Written by Gemma 4 E2B: after a string that ends in `}` (CSS, a script) it closes the
+  // arguments, then the whole call, while more members follow.
+  it('moves members written after early closing braces back into the arguments', async () => {
+    const page: ToolSpec = {
+      name: 'showPage',
+      description: 'Shows a page',
+      parameters: {
+        type: 'object',
+        properties: {
+          css: { type: 'string' },
+          html: { type: 'string' },
+          js: { type: 'string' },
+          run: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    };
+    const args = {
+      css: 'h2 { color: red; }\n',
+      html: "<h2>Sales</h2><canvas id='chart'></canvas>",
+      js: 'function draw() { if (!window.Chart) { return; } }\n',
+      run: ['draw()'],
+    };
+    const early =
+      '{"name": "showPage", "arguments": {"css":"h2 { color: red; }\\n"},"html":"<h2>Sales</h2><canvas id=\'chart\'></canvas>", "js":"function draw() { if (!window.Chart) { return; } }\\n"},"run":["draw()"]}';
+    const once =
+      '{"name": "showPage", "arguments": {"css":"h2 { color: red; }\\n"},"html":"<h2>Sales</h2><canvas id=\'chart\'></canvas>","js":"function draw() { if (!window.Chart) { return; } }\\n","run":["draw()"]}';
+
+    for (const raw of [early, once]) {
+      expect(await new ToolCallRepair([page]).repair(raw)).toEqual({
+        ok: true,
+        call: { name: 'showPage', arguments: args },
+        steps: ['json'],
+      });
+    }
+  });
+
+  it('finds the tool of a call written without its name', async () => {
+    expect(
+      await new ToolCallRepair(tools).repair('{"city": "Vienna", "days": 2}'),
+    ).toEqual({
+      ok: true,
+      call: { name: 'getWeather', arguments: { city: 'Vienna', days: 2 } },
+      steps: ['name'],
+    });
+    expect(
+      (await new ToolCallRepair(tools).repair('{"town": "Vienna"}')).ok,
+    ).toBe(false);
   });
 
   it('accepts arguments sent as a JSON string', async () => {
@@ -244,5 +345,40 @@ describe('ToolCallRepair.readPartial', () => {
     }
     // All but the closing brace, which is only certain once the call is complete.
     expect(longest).toBe(final.slice(0, -1));
+  });
+
+  // Written by Gemma 4 E2B: CopilotKit renders the streamed placeholderMessages, and an object
+  // in them broke the whole React app.
+  it('streams no argument of a type the schema does not allow', () => {
+    const page: ToolSpec = {
+      name: 'showPage',
+      description: 'Shows a page',
+      parameters: {
+        type: 'object',
+        properties: {
+          height: { type: 'number' },
+          messages: { type: 'array', items: { type: 'string' } },
+          html: { type: 'string' },
+        },
+      },
+    };
+    const repair = new ToolCallRepair([page]);
+    const read = (raw: string) => repair.readPartial(raw)?.argumentsJson;
+
+    expect(
+      read(
+        '{"name": "showPage", "arguments": {"height": "500", "messages": ["Wait',
+      ),
+    ).toBe('{"height":"500","messages":["Wait');
+    expect(
+      read(
+        '{"name": "showPage", "arguments": {"height": 500, "messages": [{"te',
+      ),
+    ).toBe('{"height":500');
+    expect(
+      read(
+        '{"name": "showPage", "arguments": {"height": 500, "messages": [{"text": "Wait"}], "html": "<p>',
+      ),
+    ).toBe('{"height":500');
   });
 });

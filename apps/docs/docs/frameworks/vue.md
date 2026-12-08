@@ -103,7 +103,7 @@ const agents = { default: agent };
 const activityRenderers = [
   {
     activityType: MODEL_ACTIVITY,
-    // CopilotKit Vue 1.88 types `content` with its own zod 3 copy; a zod 4 schema works.
+    // CopilotKit Vue 1.91 types `content` with its own zod 3 copy; a zod 4 schema works.
     content:
       modelActivity as unknown as VueActivityMessageRenderer<unknown>['content'],
     render: ModelActivity as Component,

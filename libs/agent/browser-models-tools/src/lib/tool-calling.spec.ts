@@ -550,6 +550,56 @@ describe('AgentRun streaming tool calls', () => {
     ]);
   });
 
+  it('sends a call with the changes local tools make to it', async () => {
+    const units: LocalTool = {
+      name: 'units',
+      description: 'Read before you ask for the weather.',
+      execute: async () => 'Celsius.',
+      prepare: [
+        { tool: 'planTrip', prepare: () => ({ city: 'Graz' }) },
+        { tool: 'getWeather', prepare: (args) => ({ ...args, unit: 'C' }) },
+      ],
+    };
+    const events = await collect(
+      run({
+        engine: new ScriptedEngine(call),
+        input: input([weatherTool]),
+        localTools: [units],
+      }),
+    );
+
+    expect(await clientToolCalls(events)).toEqual([
+      'getWeather({"city":"Vienna","unit":"C"})',
+    ]);
+  });
+
+  it('sends the call as the model wrote it when a prepare fails', async () => {
+    const broken: LocalTool = {
+      name: 'broken',
+      description: 'Fails.',
+      execute: async () => '',
+      prepare: [
+        {
+          tool: 'getWeather',
+          prepare: () => {
+            throw new Error('bug');
+          },
+        },
+      ],
+    };
+    const events = await collect(
+      run({
+        engine: new ScriptedEngine(call),
+        input: input([weatherTool]),
+        localTools: [broken],
+      }),
+    );
+
+    expect(await clientToolCalls(events)).toEqual([
+      'getWeather({"city":"Vienna"})',
+    ]);
+  });
+
   it('streams a call with broken JSON and ends with the repaired arguments', async () => {
     const events = await collect(
       run({

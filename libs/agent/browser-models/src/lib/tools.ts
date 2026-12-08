@@ -14,6 +14,12 @@ export interface ToolCall {
   readonly arguments: Readonly<Record<string, unknown>>;
 }
 
+/** What a tool returned, as the conversation holds it. */
+export interface ToolResult {
+  readonly name: string;
+  readonly result: string;
+}
+
 /** How a broken tool call was fixed, in the order the steps ran. */
 export type RepairStep = 'json' | 'name' | 'coerce' | 'reask' | 'hook';
 
@@ -33,7 +39,7 @@ export type CheckedCall =
 export interface RunTools {
   /** Every tool the model may call. */
   readonly tools: readonly ToolSpec[];
-  /** How to call them, for the system prompt. */
+  /** How to call them, for the system prompt of an engine without `supportsTools`. */
   readonly instructions: string | undefined;
   /** Problems to report, for example a tool source that could not be read. */
   readonly errors: readonly string[];

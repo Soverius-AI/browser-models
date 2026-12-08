@@ -120,11 +120,14 @@ export class AgentRun {
     for (const message of tools?.errors ?? []) {
       yield custom('soverius.tool_source_error', { message });
     }
+    // An engine with native tools gets them in the model's own format; the others are told
+    // how to write a call.
+    const native = engine.supportsTools === true && tools !== undefined;
     // The whole conversation, plus the tool calls and results this run adds.
     const chat = buildChatMessages(
       input.messages,
       input.context,
-      tools?.instructions,
+      native ? undefined : tools?.instructions,
     );
 
     yield* this.#loadModel();
@@ -138,7 +141,11 @@ export class AgentRun {
       const parser = new OutputParser();
       let usage: Usage | undefined;
 
-      for await (const part of engine.generate({ messages: prompt, signal })) {
+      for await (const part of engine.generate({
+        messages: prompt,
+        signal,
+        ...(native ? { tools: tools.tools } : {}),
+      })) {
         if (part.type === 'text') yield* reply.events(parser.push(part.text));
         else usage = part.usage;
       }

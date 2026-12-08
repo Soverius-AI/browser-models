@@ -119,6 +119,27 @@ describe('ToolCallingAgent', () => {
     ]);
   });
 
+  it('gives an engine with native tools the tools instead of the instructions', async () => {
+    const engine = {
+      ...new ScriptedEngine(weatherCall, 'It is sunny.'),
+      supportsTools: true,
+    };
+    const agent = new ToolCallingAgent({
+      engine,
+      localTools: [weather],
+      messages: [{ role: 'system', content: 'Be brief.' }],
+    });
+    await parts(agent.run('Weather in Vienna?'));
+
+    const [first, second] = engine.requests;
+    expect(first?.messages[0]).toEqual({
+      role: 'system',
+      content: 'Be brief.',
+    });
+    expect(first?.tools?.map((tool) => tool.name)).toEqual(['weather']);
+    expect(second?.tools).toEqual(first?.tools);
+  });
+
   it('keeps the conversation: the next run continues it', async () => {
     const engine = new ScriptedEngine('Hello.', 'Still here.');
     const agent = agentOn(engine);

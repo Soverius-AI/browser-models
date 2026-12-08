@@ -4,7 +4,7 @@ import {
   type BaseEvent,
   type RunAgentInput,
 } from '@ag-ui/client';
-import { from, lastValueFrom, toArray, type Observable } from 'rxjs';
+import { from, lastValueFrom, map, toArray, type Observable } from 'rxjs';
 import { OpenGenerativeUi } from './copilotkit.ts';
 
 const page = {
@@ -44,13 +44,30 @@ function toolCall(name: string, args: object, size: number): BaseEvent[] {
   ] as BaseEvent[];
 }
 
-async function run(events: BaseEvent[]): Promise<BaseEvent[]> {
+/** The events the middleware passes on, each with the time it did, on fake timers. */
+async function runTimed(
+  events: BaseEvent[],
+): Promise<{ event: BaseEvent; at: number }[]> {
   const input = { threadId: 't', runId: 'r', messages: [], tools: [] };
-  return lastValueFrom(
-    new OpenGenerativeUi()
-      .run(input as unknown as RunAgentInput, new Scripted(events))
-      .pipe(toArray()),
-  );
+  vi.useFakeTimers({ now: 0 });
+  try {
+    const all = lastValueFrom(
+      new OpenGenerativeUi()
+        .run(input as unknown as RunAgentInput, new Scripted(events))
+        .pipe(
+          map((event) => ({ event, at: Date.now() })),
+          toArray(),
+        ),
+    );
+    await vi.runAllTimersAsync();
+    return await all;
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+async function run(events: BaseEvent[]): Promise<BaseEvent[]> {
+  return (await runTimed(events)).map(({ event }) => event);
 }
 
 interface Activity {
@@ -135,13 +152,50 @@ describe('OpenGenerativeUi', () => {
     expect(activities(events).length).toBeLessThan(20);
   });
 
-  it('runs an expression only once it is complete', async () => {
+  it('runs the scripts only once the agent has checked the call', async () => {
     const all = activities(await run(toolCall('generateSandboxedUi', page, 5)));
+    // The last two are sent at the end of the call: complete, then done.
+    const streaming = all.slice(0, -2).map(({ content }) => content);
 
-    for (const { content } of all) {
-      for (const expression of content.jsExpressions ?? [])
-        expect(page.jsExpressions).toContain(expression);
+    for (const content of streaming) {
+      expect(content).not.toHaveProperty('jsFunctions');
+      expect(content).not.toHaveProperty('jsExpressions');
     }
+    for (const { content } of all.slice(-2)) {
+      expect(content).toMatchObject({
+        jsFunctions: page.jsFunctions,
+        jsExpressions: page.jsExpressions,
+      });
+    }
+  });
+
+  it('ends a call that arrives whole only once CopilotKit had time to start its sandbox', async () => {
+    const events = await runTimed(
+      toolCall('generateSandboxedUi', page, 10_000),
+    );
+    const [whole, ended] = events
+      .filter(({ event }) => event.type === EventType.ACTIVITY_SNAPSHOT)
+      .slice(-2);
+
+    // The renderer starts the sandbox for the whole page, and measures it when it has ended.
+    expect(whole).toMatchObject({
+      at: 0,
+      event: {
+        content: {
+          generating: true,
+          htmlComplete: true,
+          jsExpressionsComplete: true,
+        },
+      },
+    });
+    expect(ended).toMatchObject({
+      at: 1000,
+      event: { content: { generating: false } },
+    });
+    expect(events.at(-1)).toMatchObject({
+      at: 1000,
+      event: { type: EventType.TOOL_CALL_END },
+    });
   });
 
   it('leaves other tool calls and events alone', async () => {

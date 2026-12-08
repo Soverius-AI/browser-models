@@ -72,13 +72,15 @@ agent.use(new OpenGenerativeUi());
 
 `SandboxedUiCheck`: small models often write a script for another page than the one they wrote. It fails in the sandbox, where the model never hears of it. The check finds that before the page shows; the model fixes the call ([re-ask](./repair.md#repair)) or gets the error.
 
-| `SandboxedUiCheck` | Rule                                                                                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| scripts            | must parse                                                                                                                                                   |
-| rejected           | an id the page lacks, looked up and used at once (`getElementById('x').value`, `querySelector('#x').textContent`) or kept in a variable that is never tested |
-| allowed            | a lookup that is tested: `if (el)`, `el?.`, `el &&`, `?.` or a fallback after the lookup; `querySelectorAll`; lookups in comments                            |
-| ids that count     | `id="x"` in any case or unquoted, `el.id = 'x'`, `setAttribute('id', 'x')`, `{ id: 'x' }`                                                                    |
-| not checked        | pages whose script builds an id at run time: `el.id = name`, `id="row-${i}"`                                                                                 |
+| `SandboxedUiCheck` | Rule                                                                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| page               | must have html or scripts; a call that ends after `placeholderMessages` shows nothing                                                                                         |
+| scripts            | must parse                                                                                                                                                                    |
+| library            | a script that waits for a global (`if (!window.Chart)`, `typeof d3 === 'undefined'`) needs a page that loads a script (`<script src>`, `createElement('script')`, `import()`) |
+| rejected           | an id the page lacks, looked up and used at once (`getElementById('x').value`, `querySelector('#x').textContent`) or kept in a variable that is never tested                  |
+| allowed            | a lookup that is tested: `if (el)`, `el?.`, `el &&`, `?.` or a fallback after the lookup; `querySelectorAll`; lookups in comments                                             |
+| ids that count     | `id="x"` in any case or unquoted, `el.id = 'x'`, `setAttribute('id', 'x')`, `{ id: 'x' }`                                                                                     |
+| not checked        | pages whose script builds an id at run time: `el.id = name`, `id="row-${i}"`                                                                                                  |
 
 Patterns, not a parser: in doubt the call passes.
 
@@ -137,8 +139,10 @@ The arguments of `generateSandboxedUi`, in this order:
 | `placeholderMessages` | `string[]` | texts while the page is generated                                             |
 | `css`                 | `string`   | applied when complete                                                         |
 | `html`                | `string`   | live, while the model writes it; `<script src>` may load libraries from a CDN |
-| `jsFunctions`         | `string`   | helper functions, defined when complete                                       |
-| `jsExpressions`       | `string[]` | run one by one after the HTML is ready, for example `initializeChart()`       |
+| `jsFunctions`         | `string`   | helper functions, defined once the agent has checked the call                 |
+| `jsExpressions`       | `string[]` | run one by one after that, for example `initializeChart()`                    |
+
+The scripts wait for the checked call: a repaired call replaces what streamed, and the sandbox cannot take back a script it ran.
 
 The sandbox has no access to your page: no cookies, no storage, no same-origin requests.
 
@@ -155,13 +159,16 @@ sequenceDiagram
   O->>C: ACTIVITY_SNAPSHOT open-generative-ui (css, html so far)
   C->>C: render in the sandboxed iframe
   A->>O: TOOL_CALL_END
-  O->>C: ACTIVITY_SNAPSHOT (generating: false), TOOL_CALL_END
+  O->>C: ACTIVITY_SNAPSHOT (generating: false, scripts), TOOL_CALL_END
   C->>A: tool result "UI generated", follow-up run
 ```
+
+An engine with [native tools](../engines/index.md#the-engines), such as LiteRT-LM, hands over a call once it is complete: the page then appears at once instead of while the model writes it. `OpenGenerativeUi` ends such a call a second later, because CopilotKit sizes the page only if its sandbox has started by the end.
 
 The model writes a whole page as tool arguments, so use the largest model you offer and give it room:
 
 - WebLLM defaults to 4096 tokens. Set `contextWindowSize: 16384` ([WebLLM](../engines/web-llm.md)).
-- Small models follow a short `designSkill` with one exact pattern better than CopilotKit's long default. See `sandboxDesignSkill` in `libs/examples/shared/src/lib/sandbox-demos.ts`.
+- Small models follow a short `designSkill` better than CopilotKit's long default. See `sandboxDesignSkill` in `libs/examples/shared/src/lib/sandbox-demos.ts`.
+- A [skill](./index.md#skills) can bring the code a library needs, so the model only writes a call with its data: `chart('bar', ['A', 'B'], [3, 5])`. See `exampleSkills` in `libs/examples/shared/src/lib/skills.ts`.
 
 Try it: [Playground](/playground?platform=angular), "Draw a chart with Chart.js" or "Build a tip calculator". Examples: `apps/angular-copilotkit`, `apps/react-copilotkit`, `apps/vue-copilotkit`.

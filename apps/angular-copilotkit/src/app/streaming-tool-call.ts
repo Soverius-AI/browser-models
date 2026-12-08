@@ -6,7 +6,7 @@ import {
 /**
  * Gives a tool renderer the "in-progress" state while the arguments stream.
  *
- * `<copilot-chat>` of @copilotkit/angular 0.6 never tells its tool renderers that the run is
+ * `<copilot-chat>` of @copilotkit/angular 0.7 never tells its tool renderers that the run is
  * still streaming. So the status is "executing" from the first delta, and unfinished arguments
  * arrive unparsed as `{ _raw: '{"city":"Vie' }`. This turns that into what React and Vue get:
  * status "in-progress" with the arguments so far.

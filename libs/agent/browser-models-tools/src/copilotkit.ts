@@ -10,7 +10,7 @@ import {
   type BaseEvent,
   type RunAgentInput,
 } from '@ag-ui/client';
-import { concatMap, from } from 'rxjs';
+import { concat, concatMap, delay, of, type ObservableInput } from 'rxjs';
 import { asArray, asObject, asString } from './lib/json.ts';
 import { closeJson } from './lib/partial-json.ts';
 
@@ -21,6 +21,11 @@ const TOOL_NAME = 'generateSandboxedUi';
 const ACTIVITY_TYPE = 'open-generative-ui';
 /** How much more HTML is worth an update while the call streams. */
 const HTML_STEP = 400;
+/**
+ * How long CopilotKit may take to start its sandbox once the HTML is complete. It measures the
+ * page's height once, when generation ends, and only if the sandbox exists by then.
+ */
+const SANDBOX_START_MS = 1000;
 
 /** The tool calls in a `MESSAGES_SNAPSHOT`, as far as this module reads them. */
 function correctedCalls(
@@ -60,7 +65,9 @@ function sandboxArguments(written: Record<string, unknown>) {
  * The model calls `generateSandboxedUi` with CSS, HTML and JavaScript. CopilotKit shows that in a
  * sandboxed iframe (JetBrains websandbox) from `open-generative-ui` activity messages. Its
  * server runtime normally writes those messages; that code needs Node, so this middleware does
- * the same job in the page: while the tool call streams, it reports what has arrived.
+ * the same job in the page: while the tool call streams, it reports what has arrived. The
+ * scripts run only once the agent has checked the call, so a broken or repaired script never
+ * runs twice.
  *
  * ```ts
  * import { OpenGenerativeUi } from '@soverius-ai/browser-models-tools/copilotkit';
@@ -78,7 +85,7 @@ export class OpenGenerativeUi extends Middleware {
   ): ReturnType<Middleware['run']> {
     const calls = new SandboxCalls();
     return this.runNext(input, next).pipe(
-      concatMap((event) => from(calls.handle(event))),
+      concatMap((event) => calls.handle(event)),
     );
   }
 }
@@ -90,7 +97,7 @@ class SandboxCalls {
   #snapshotCalls: ReadonlySet<string> | undefined;
 
   /** The event, with an activity update next to it when it belongs to a sandbox tool call. */
-  handle(event: BaseEvent): BaseEvent[] {
+  handle(event: BaseEvent): ObservableInput<BaseEvent> {
     const snapshotCalls = this.#snapshotCalls;
     this.#snapshotCalls = undefined;
     const { type, toolCallId, toolCallName, delta } = event as BaseEvent & {
@@ -130,7 +137,7 @@ class SandboxCalls {
       // then ends it. Its script is incomplete: it must not run.
       const withdrawn =
         snapshotCalls !== undefined && !snapshotCalls.has(toolCallId);
-      return [call.activity(withdrawn ? 'withdrawn' : 'done'), event];
+      return concat(call.end(withdrawn ? 'withdrawn' : 'done'), [event]);
     }
     return [event];
   }
@@ -145,7 +152,9 @@ class SandboxCall {
   readonly #html: string[] = [];
   #htmlLength = 0;
   /** What the last update showed, to send the next one only when something visible changed. */
-  #shown = { keys: 0, html: 0, expressions: 0 };
+  #shown = { keys: 0, html: 0 };
+  /** When an update first showed the HTML complete, which starts CopilotKit's sandbox. */
+  #htmlCompleteAt: number | undefined;
 
   constructor(toolCallId: string) {
     this.#messageId = `${toolCallId}-activity`;
@@ -157,7 +166,7 @@ class SandboxCall {
 
   /**
    * An update while the call streams, or undefined when nothing visible changed: a parameter
-   * started or finished, an expression completed, or {@link HTML_STEP} more characters of HTML.
+   * started or finished, or {@link HTML_STEP} more characters of HTML.
    * Every update carries the whole page so far, and the client checks and stores each one, so
    * one per token would grow with the square of the page.
    */
@@ -167,14 +176,9 @@ class SandboxCall {
     const now = {
       keys: Object.keys(written).length,
       html: args.html?.length ?? 0,
-      expressions: args.jsExpressions?.length ?? 0,
     };
     const shown = this.#shown;
-    if (
-      now.keys === shown.keys &&
-      now.expressions === shown.expressions &&
-      now.html - shown.html < HTML_STEP
-    )
+    if (now.keys === shown.keys && now.html - shown.html < HTML_STEP)
       return undefined;
     this.#shown = now;
     return this.activity('generating');
@@ -192,13 +196,31 @@ class SandboxCall {
   }
 
   /**
+   * The updates that end the call. A call that arrives whole, as from an engine with native
+   * tools, would end before CopilotKit's sandbox exists, and the page would stay at its initial
+   * height: the whole page is shown as still generating until the sandbox had time to start.
+   */
+  end(state: 'done' | 'withdrawn'): ObservableInput<BaseEvent> {
+    const ended = this.activity(state);
+    const wait =
+      (this.#htmlCompleteAt ?? -Infinity) + SANDBOX_START_MS - Date.now();
+    if (wait <= 0) return [ended];
+    return concat([this.activity(state, true)], of(ended).pipe(delay(wait)));
+  }
+
+  /**
    * The activity message with everything that has arrived. `done`: the call is complete.
    * `withdrawn`: the agent took the call back; the page stays as far as it got, its script
-   * does not run.
+   * does not run. `generating`: what the renderer is told; it measures the page when that ends.
    */
-  activity(state: 'generating' | 'done' | 'withdrawn'): BaseEvent {
+  activity(
+    state: 'generating' | 'done' | 'withdrawn',
+    generating = state === 'generating',
+  ): BaseEvent {
     const done = state !== 'generating';
-    const scripts = state !== 'withdrawn';
+    // Scripts run once the agent has checked the call: what streams may still be repaired, and
+    // the sandbox cannot take back a script it ran.
+    const scripts = state === 'done';
     const written = this.#read();
     const args = sandboxArguments(written);
     // The model writes the parameters in order: all but the last one are finished.
@@ -211,7 +233,8 @@ class SandboxCall {
       this.#html.push(html.slice(this.#htmlLength));
       this.#htmlLength = html.length;
     }
-    const expressions = args.jsExpressions ?? [];
+    if (this.#html.length > 0 && finished('html'))
+      this.#htmlCompleteAt ??= Date.now();
 
     return {
       type: EventType.ACTIVITY_SNAPSHOT,
@@ -219,24 +242,20 @@ class SandboxCall {
       activityType: ACTIVITY_TYPE,
       content: {
         initialHeight: args.initialHeight,
-        generating: !done,
+        generating,
         ...(finished('css') && { css: args.css, cssComplete: true }),
         ...(this.#html.length > 0 && { html: [...this.#html] }),
         ...(finished('html') && { htmlComplete: true }),
         ...(scripts &&
-          finished('jsFunctions') && {
+          keys.includes('jsFunctions') && {
             jsFunctions: args.jsFunctions,
             jsFunctionsComplete: true,
           }),
-        // An expression runs once it is complete: the last one may still be growing.
         ...(scripts &&
           keys.includes('jsExpressions') && {
-            jsExpressions: finished('jsExpressions')
-              ? expressions
-              : expressions.slice(0, -1),
+            jsExpressions: args.jsExpressions ?? [],
+            jsExpressionsComplete: true,
           }),
-        ...(scripts &&
-          finished('jsExpressions') && { jsExpressionsComplete: true }),
       },
     } as BaseEvent;
   }

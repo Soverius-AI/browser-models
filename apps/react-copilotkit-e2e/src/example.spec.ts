@@ -42,6 +42,28 @@ test('generative UI: the documented weather render shows the result', async ({
   );
 });
 
+// The two tests below use examples from the CopilotKit Angular docs, offered in every example.
+
+test('generative UI: shows the incident card', async ({ page }) => {
+  const states = await watch(page, 'p[data-testid="incident"]');
+  await send(page, 'Show me incident INC-4711');
+
+  const card = page.locator('article[data-testid="incident"]');
+  await expect(card).toContainText('INC-4711');
+  await expect(card).toContainText('sev1');
+  // While the model was still writing the call: in progress, with the id so far.
+  expect(states).toContainEqual(expect.stringMatching(/Loading incident INC/));
+});
+
+test('frontend tool: change_background changes the page', async ({ page }) => {
+  await send(page, 'Change the background to light blue');
+
+  await expect(page.locator('main')).toHaveAttribute(
+    'style',
+    /linear-gradient/,
+  );
+});
+
 test('streaming tool call: the trip card grows while its arguments arrive', async ({
   page,
 }) => {

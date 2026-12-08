@@ -1,5 +1,5 @@
 import { ToolCallStatus, useFrontendTool } from '@copilotkit/react-core/v2';
-import * as z from 'zod';
+import { DemoTools } from '@soverius-ai/example-shared';
 
 /**
  * Registers the `planTrip` tool. `render` is called again for every arguments delta, with the
@@ -8,9 +8,7 @@ import * as z from 'zod';
 export function TripPlan() {
   useFrontendTool(
     {
-      name: 'planTrip',
-      description: 'Show a trip plan for a city',
-      parameters: z.object({ city: z.string(), stops: z.array(z.string()) }),
+      ...DemoTools.trip,
       handler: async ({ city, stops }) =>
         `Planned ${stops.length} stops in ${city}`,
       render: ({ args, status }) => (

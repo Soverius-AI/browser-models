@@ -33,12 +33,14 @@ if ((await engine.availability()) === 'unavailable') {
 
 ## The engines
 
-| Class                  | Entry           | `kind`                      | `id`                      | JSON output (`supportsConstraint`) | `delete()` |
-| ---------------------- | --------------- | --------------------------- | ------------------------- | ---------------------------------- | ---------- |
-| `PromptApiEngine`      | `/prompt-api`   | `EngineKind.PromptApi`      | `prompt-api`              | yes (`responseConstraint`)         | no         |
-| `WebLlmEngine`         | `/web-llm`      | `EngineKind.WebLlm`         | `web-llm:<model id>`      | yes (`response_format`)            | yes        |
-| `TransformersJsEngine` | `/transformers` | `EngineKind.TransformersJs` | `transformers:<model id>` | no                                 | yes        |
-| `LiteRtLmEngine`       | `/litert-lm`    | `EngineKind.LiteRtLm`       | `litert-lm:<model>`       | no                                 | yes        |
+| Class                  | Entry           | `kind`                      | `id`                      | JSON output (`supportsConstraint`) | Native tools (`supportsTools`) | `delete()` |
+| ---------------------- | --------------- | --------------------------- | ------------------------- | ---------------------------------- | ------------------------------ | ---------- |
+| `PromptApiEngine`      | `/prompt-api`   | `EngineKind.PromptApi`      | `prompt-api`              | yes (`responseConstraint`)         | no                             | no         |
+| `WebLlmEngine`         | `/web-llm`      | `EngineKind.WebLlm`         | `web-llm:<model id>`      | yes (`response_format`)            | no                             | yes        |
+| `TransformersJsEngine` | `/transformers` | `EngineKind.TransformersJs` | `transformers:<model id>` | no                                 | no                             | yes        |
+| `LiteRtLmEngine`       | `/litert-lm`    | `EngineKind.LiteRtLm`       | `litert-lm:<model>`       | no                                 | yes (`preface.tools`)          | yes        |
+
+With native tools the model gets the tools in the format it was trained on, through the chat template in its model file; the other engines get the agent's instructions for writing a call in the system prompt. Either way the agent repairs and checks every call. Native tools in LiteRT-LM need a model whose chat template declares tools, such as Gemma 4.
 
 Import each engine from its own entry: then only its library has to be installed. WebLLM, transformers.js and LiteRT-LM are imported on first use, so they are not in the initial bundle.
 

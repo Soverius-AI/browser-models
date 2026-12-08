@@ -53,6 +53,27 @@ export class ArgumentsSchema {
       coerced = true;
     }
   }
+
+  /**
+   * `args` up to the first argument whose type the schema does not allow, even after the safe
+   * coercions; `args` itself when all fit. Missing arguments do not count: they may still
+   * come, as while the model writes the call.
+   */
+  untilWrongType(args: Record<string, unknown>): Record<string, unknown> {
+    const { value } = this.check(args);
+    const wrong = new Set(
+      this.#checker
+        .issues(value)
+        .filter((issue) => issue.expected !== undefined)
+        .map((issue) => issue.path[0]),
+    );
+    const keys = Object.keys(args);
+    const first = keys.findIndex((key) => wrong.has(key));
+    if (first === -1) return args;
+    return Object.fromEntries(
+      keys.slice(0, first).map((key) => [key, args[key]]),
+    );
+  }
 }
 
 /** Fixes in `root` what `issue` reports. False when there is no safe fix. */

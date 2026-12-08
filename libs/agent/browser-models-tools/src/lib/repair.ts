@@ -5,7 +5,7 @@ import type {
   ToolCall,
   ToolSpec,
 } from '@soverius-ai/browser-models';
-import { jsonrepair } from 'jsonrepair';
+import { JSONRepairError, jsonrepair } from 'jsonrepair';
 import { asObject } from './json.ts';
 import { closeJson } from './partial-json.ts';
 import { ArgumentsSchema } from './schema.ts';
@@ -43,6 +43,14 @@ interface CallEnvelope {
   readonly arguments?: unknown;
   readonly parameters?: unknown;
 }
+/** What a call has besides its arguments. Anything else the model wrote belongs to them. */
+const ENVELOPE_KEYS = new Set([
+  'name',
+  'arguments',
+  'parameters',
+  'id',
+  'type',
+]);
 /** For tools without parameters. One object, so its compiled schema is reused. */
 const anyObject: JsonSchema = { type: 'object' };
 
@@ -103,6 +111,17 @@ export class ToolCallRepair {
 
     const args = asObject(call.arguments ?? call.parameters);
     if (!args) return { name: tool.name, argumentsJson: '' };
+    // A client renders the arguments while they stream: one of the wrong type, such as an
+    // object where the schema wants a string, can break it. The preview stops before it; the
+    // complete call is repaired and replaces the preview.
+    const fitting = ArgumentsSchema.of(
+      tool.parameters ?? anyObject,
+    ).untilWrongType(args);
+    if (fitting !== args)
+      return {
+        name: tool.name,
+        argumentsJson: JSON.stringify(fitting).slice(0, -1),
+      };
     const json = JSON.stringify(args);
     if (exact === undefined)
       return { name: tool.name, argumentsJson: certainStart(json, raw) };
@@ -119,11 +138,16 @@ export class ToolCallRepair {
     const envelope = asEnvelope(written, true);
     if (envelope !== undefined) steps.push('json');
     const raw = envelope ?? written;
-    const call = readCall(parseJson(raw, steps));
+    const call = this.#inner(
+      ToolCallRepair.#readEnvelope(raw, steps) ?? this.#nameless(raw, steps),
+      steps,
+    );
     if (!call) {
       return {
         ok: false,
-        error: 'The tool call must be a JSON object with a "name".',
+        error:
+          ToolCallRepair.#brokenJson(raw) ??
+          'The tool call must be a JSON object with a "name".',
       };
     }
 
@@ -169,6 +193,39 @@ export class ToolCallRepair {
     };
   }
 
+  /**
+   * Small models sometimes write only the arguments object. When its keys belong to exactly
+   * one tool, it is a call of that tool.
+   */
+  #nameless(raw: string, steps: RepairStep[]): CallEnvelope | undefined {
+    const args = asObject(parse(raw) ?? parse(() => jsonrepair(raw)));
+    const keys = Object.keys(args ?? {});
+    if (!args || keys.length === 0) return undefined;
+    const owners = this.#tools.filter((tool) => {
+      const properties = asObject(tool.parameters?.['properties']) ?? {};
+      return keys.every((key) => key in properties);
+    });
+    const [tool] = owners;
+    if (owners.length !== 1 || !tool) return undefined;
+    steps.push('name');
+    return { name: tool.name, arguments: args };
+  }
+
+  /**
+   * The call inside a call that names no tool: `{"name": "tool_call", "arguments": {"name":
+   * "pageTitle", "arguments": {}}}`. Gemma 4 writes its own call syntax around a JSON call.
+   */
+  #inner(
+    call: CallEnvelope | undefined,
+    steps: RepairStep[],
+  ): CallEnvelope | undefined {
+    if (!call || findTool(call.name, this.#tools)) return call;
+    const inner = readCall(call.arguments ?? call.parameters);
+    if (!inner || !findTool(inner.name, this.#tools)) return call;
+    steps.push('name');
+    return inner;
+  }
+
   /** The schema check, then the tool's own checks once the schema holds. */
   #check(args: unknown, tool: ToolSpec) {
     const check = checkArguments(args, tool);
@@ -177,6 +234,80 @@ export class ToolCallRepair {
       .filter((own) => own.tool === tool.name)
       .flatMap((own) => ToolCallRepair.#ask(own, check.value) ?? []);
     return { ...check, errors };
+  }
+
+  /**
+   * The call in `raw`. Small models close the arguments too early, often after a string that
+   * ends in `}` such as CSS: `{"name": "x", "arguments": {"css": "a {}"}, "html": "…"}`. Members
+   * written after that belong to the arguments; one more early brace makes the JSON invalid.
+   */
+  static #readEnvelope(
+    raw: string,
+    steps: RepairStep[],
+  ): CallEnvelope | undefined {
+    const exact = parse(raw);
+    const value =
+      exact ??
+      parse(ToolCallRepair.#withoutEarlyBraces(raw)) ??
+      parse(() => jsonrepair(raw));
+    const call = readCall(value);
+    const args = asObject(call?.arguments);
+    const stray =
+      call && args
+        ? Object.entries(call).filter(([key]) => !ENVELOPE_KEYS.has(key))
+        : [];
+    const repaired =
+      (exact === undefined && value !== undefined) || stray.length > 0;
+    if (repaired && !steps.includes('json')) steps.push('json');
+    if (!call || stray.length === 0) return call;
+    return {
+      name: call.name,
+      arguments: { ...args, ...Object.fromEntries(stray) },
+    };
+  }
+
+  /**
+   * `json` without the braces that close the arguments or the call while more members follow,
+   * and with what is still open closed. Braces in strings are text and stay.
+   */
+  static #withoutEarlyBraces(json: string): string {
+    const open: string[] = [];
+    let result = '';
+    let inString = false;
+    for (let i = 0; i < json.length; i++) {
+      const char = json.charAt(i);
+      if (inString) {
+        if (char === '\\') {
+          result += char + json.charAt(++i);
+          continue;
+        }
+        if (char === '"') inString = false;
+      } else if (char === '"') {
+        inString = true;
+      } else if (char === '{' || char === '[') {
+        open.push(char === '{' ? '}' : ']');
+      } else if (char === '}' || char === ']') {
+        const moreMembers = /^\s*,\s*"/.test(json.slice(i + 1));
+        if (char === '}' && open.length <= 2 && moreMembers) continue;
+        open.pop();
+      }
+      result += char;
+    }
+    return result + open.reverse().join('');
+  }
+
+  /** Where a call is no JSON even for jsonrepair, for the model; undefined for JSON. */
+  static #brokenJson(raw: string): string | undefined {
+    try {
+      JSON.parse(jsonrepair(raw));
+      return undefined;
+    } catch (error) {
+      const near =
+        error instanceof JSONRepairError
+          ? ` near ${JSON.stringify(raw.slice(Math.max(0, error.position - 40), error.position + 20))}`
+          : '';
+      return `The tool call is no valid JSON${near}. Write the whole call again as valid JSON.`;
+    }
   }
 
   /** A check that throws must not end the run: it is skipped, the call counts as fine. */

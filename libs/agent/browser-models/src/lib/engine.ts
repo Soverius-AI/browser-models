@@ -1,3 +1,5 @@
+import type { ToolSpec } from './tools.ts';
+
 /** The engines of this library. `engine.kind` tells which one an engine is. */
 export enum EngineKind {
   PromptApi = 'prompt-api',
@@ -31,6 +33,13 @@ export interface GenerateRequest {
   readonly messages: readonly ChatMessage[];
   /** Force the output to match this JSON Schema. Only used when `supportsConstraint` is true. */
   readonly constraint?: JsonSchema;
+  /**
+   * The tools the model may call, declared in the model's own format. Only used when
+   * `supportsTools` is true. Calls and results in `messages` are `tool_call` and `tool_result`
+   * blocks, and a call comes back as a `tool_call` block in the text, so it is read, repaired
+   * and checked like the call of a model that writes the block itself.
+   */
+  readonly tools?: readonly ToolSpec[];
   readonly signal?: AbortSignal;
 }
 
@@ -105,6 +114,11 @@ export interface Engine {
   readonly kind?: EngineKind;
   /** True when `generate` can force JSON output with `constraint`. */
   readonly supportsConstraint: boolean;
+  /**
+   * True when `generate` declares `tools` in the model's own format, the one it was trained
+   * on. The agent then leaves its text instructions for tool calls out of the prompt.
+   */
+  readonly supportsTools?: boolean;
   /**
    * How many tokens the model's context holds, prompt and reply together. The agent's
    * compaction reads it after `load()` and cuts the conversation before it gets that long.

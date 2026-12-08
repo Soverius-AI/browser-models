@@ -24,6 +24,13 @@ test('runs a local tool and answers with its result', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('frontend tool: addTodo, the CopilotKit React and Vue docs example, updates the page', async ({
+  page,
+}) => {
+  await send(page, 'Add a todo');
+  await expect(page.locator('header li')).toHaveText('Buy milk');
+});
+
 // The three tests below use examples from the CopilotKit Angular docs.
 
 test('generative UI: shows the documented incident card', async ({ page }) => {
