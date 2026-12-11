@@ -37,6 +37,10 @@ export const SOURCE_FILES = {
     'apps/vue-copilotkit/src/app/ChatPage.vue',
     'apps/vue-copilotkit/src/app/copilotkit-docs/TodoManager.vue',
   ],
+  a2ui: [
+    'apps/a2ui-copilotkit/src/app/agent.ts',
+    'apps/a2ui-copilotkit/src/app/app.tsx',
+  ],
   assistant: [
     'apps/docs-assistant/src/app/agent.ts',
     'apps/docs-assistant/src/app/docs-tools.tsx',

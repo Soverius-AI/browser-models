@@ -1,4 +1,6 @@
+export { omittedComponents } from './lib/components';
 export { Context7Tools } from './lib/context7';
+export { ContextMeter } from './lib/context-meter';
 export { demoEngine } from './lib/demo-engine';
 export { DemoTools, type DemoToolArgs } from './lib/demo-tools';
 export { incidentBars, incidentLook, type IncidentLook } from './lib/incident';

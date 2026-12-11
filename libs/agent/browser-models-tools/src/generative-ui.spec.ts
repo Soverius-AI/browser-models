@@ -255,6 +255,37 @@ describe('GenerativeUi', () => {
     );
   });
 
+  it('names the style props once, not on every component', async () => {
+    const box = {
+      component: () => null,
+      description: 'A flex container.',
+      props: z.object({
+        children: z.array(z.string()).optional(),
+        direction: z.enum(['col', 'row']).optional(),
+        gap: z.number().optional(),
+        borderColor: z.enum(['default', 'subtle', 'strong']).optional(),
+      }),
+    };
+    const styled = createGenerativeUI({
+      id: 'test/styled@1',
+      components: { Map: map, Box: box, Row: box },
+    });
+    const { seen } = await run(
+      new GenerativeUi(),
+      input(withUi('tool', styled)),
+      [started, finished] as BaseEvent[],
+    );
+
+    const guide = seen?.context.at(-1)?.value ?? '';
+    expect(guide).toContain(
+      '### Components\nLayout components also take optional style props: gap, borderColor.',
+    );
+    expect(guide).toContain(
+      '- Box(children?: string[], direction?: "col" | "row"). A flex container.',
+    );
+    expect(guide).not.toContain('"subtle"');
+  });
+
   it('points the model to render_ui over generateSandboxedUi when the page offers both', async () => {
     const sandbox = {
       name: 'generateSandboxedUi',
@@ -721,6 +752,25 @@ describe('GenerativeUi', () => {
 
       expect(await middleware.skill.tools()).toEqual([]);
     });
+  });
+
+  it('picks where the guide goes for each run', async () => {
+    const middleware = new GenerativeUi({
+      guide: ({ forwardedProps }) =>
+        forwardedProps.small ? 'skill' : 'context',
+    });
+    const prompt = async (small: boolean) => {
+      const { seen } = await run(middleware, input({ ...withUi(), small }), [
+        started,
+        finished,
+      ] as BaseEvent[]);
+      return seen?.context.at(-1)?.value ?? '';
+    };
+
+    expect(await prompt(true)).toMatch(/^You can show UI .* first call ui/);
+    expect(await middleware.skill.tools()).toHaveLength(1);
+    expect(await prompt(false)).toContain('Map(');
+    expect(await middleware.skill.tools()).toEqual([]);
   });
 
   it('offers no skill with the guide in the prompt', async () => {

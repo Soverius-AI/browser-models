@@ -68,10 +68,10 @@ Small models make the same slips again and again. Gemma 4 E2B nests the props in
 
 The guide also gets what CopilotKit's guide leaves out: where props go, and the fields of object props (`Map.markers items: { label: string, lat: number, lng: number, … }`). With Open Generative UI on the same page, the model has two tools that show UI, and a small one may take either. `render_ui` comes first and names its components, and `generateSandboxedUi` is told that it is not for maps or charts: a chart is data for the `Chart` component, not a page that loads a chart library. Gemma 4 E2B writes chart pages all the same, so `generativeUi.sandboxCheck` sends a page that draws a chart or a map back to the model while the catalog has a `Chart` or a `Map`; the model then reads that nothing was shown, and to call `render_ui`. It finds such a page by its library (Chart.js, D3, Leaflet, …) or its names (`id="chart"`, `class="bar-chart"`).
 
-| Option       | Default     | Purpose                                                                                           |
-| ------------ | ----------- | ------------------------------------------------------------------------------------------------- |
-| `guide`      | `'context'` | where the model reads the A2UI guide: in the system prompt, or `'skill'`: in `generativeUi.skill` |
-| `maxThreads` | `100`       | threads whose surfaces stay in memory, for later `MESSAGES_SNAPSHOT`s                             |
+| Option       | Default     | Purpose                                                                                                                                    |
+| ------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `guide`      | `'context'` | where the model reads the A2UI guide: in the system prompt, or `'skill'`: in `generativeUi.skill`; a function of the run picks one per run |
+| `maxThreads` | `100`       | threads whose surfaces stay in memory, for later `MESSAGES_SNAPSHOT`s                                                                      |
 
 With `transport: "markdown"` on the provider, the model writes A2UI in a ` ```a2ui ` fence instead of calling `render_ui`.
 
@@ -126,19 +126,32 @@ providers: [
 ];
 ```
 
-CopilotKit sends the surfaces as `standard-ui` activity messages, as its server runtime does. React and Vue draw them; CopilotKit Angular 2.0 RCs draw only the older `generative-ui-surface` messages. `provideStandardUi` adds what React and Vue have: a Standard UI session that reads the surfaces of every run, and the chat renderer for them. It is about 100 lines of app code, built on CopilotKit's own parts; copy it from [`apps/angular-copilotkit/src/app/standard-ui.ts`](https://github.com/Soverius-AI/browser-models/blob/main/apps/angular-copilotkit/src/app/standard-ui.ts) until CopilotKit Angular has it. In Angular, a value the user types into a surface stays in the page: the model sees what the user clicks, as a message, but not the form's data.
+CopilotKit sends the surfaces as `standard-ui` activity messages, as its server runtime does. React and Vue draw them; CopilotKit Angular 2.0 RCs draw only the older `generative-ui-surface` messages. `provideStandardUi` adds what React and Vue have: a Standard UI session that reads the surfaces of every run, and the chat renderer for them. It is about 100 lines of app code, built on CopilotKit's own parts; copy it from [`apps/angular-copilotkit/src/app/standard-ui.ts` in v0.6.0](https://github.com/Soverius-AI/browser-models/blob/v0.6.0/apps/angular-copilotkit/src/app/standard-ui.ts) until CopilotKit Angular has it. In Angular, a value the user types into a surface stays in the page: the model sees what the user clicks, as a message, but not the form's data.
 
 ### Small models
 
-The model reads a guide with every component of the catalog. For all of `standardUI` (about 70) that is some 36,000 characters, more than Gemini Nano's whole context. Give a small model a few: `standardUI.omit([...])` keeps the rest, and a `GenerativeUISurface` can allow only some by `components`. The examples give the model all of them, with a context of 32,768 tokens: the system prompt is then some 13,000 tokens. Gemma 4 E4B draws forms, tables and cards with them; name the parts you want ("a select for the country, a slider for the age"), since "all widgets" gets a few labelled boxes.
+The model reads a guide with every component of the catalog. `GenerativeUi` names the layout and style props (gap, padding, border, …) once instead of on every component with all their values; for all of `standardUI` (about 70 components) the guide is still some 24,000 characters, more than Gemini Nano's whole context. Give a small model a few: `standardUI.omit([...])` keeps the rest, and a `GenerativeUISurface` can allow only some by `components`. The A2UI example keeps 20 (layout, text, a form, a table, a list, a chart, a map, an image and a link; `omittedComponents` in `libs/examples/shared`). Gemma 4 E4B draws forms, tables and cards with them; name the parts you want ("a select for the country, a slider for the age"), since "all widgets" gets a few labelled boxes.
 
 With `guide: 'skill'` the guide is a [skill](./index.md#skills): `generativeUi.skill` gives `ToolCalling` a tool named `ui`, and the system prompt keeps one line that names the components and says to call `ui` first. The model reads the guide only before it shows UI, and every other turn has the room. The guide comes from the catalog of each run, so the skill always matches it, and a run without components has no `ui` tool. The guide ends with what to do next ("Now call render_ui…"), because a small model that has just read 9,000 characters may otherwise turn to another tool. A `render_ui` call that fails `generativeUi.check` also says to read `ui`: a small model often calls `render_ui` first and writes the messages as prose. Without `ToolCalling`, keep the default: the model would never see the guide.
 
-The examples keep the guide in the system prompt. As a skill it works in the first turn, but once the chat has a few turns, Gemma 4 E2B and E4B skip `ui` and answer in prose or ask for the data. With the guide in the system prompt, Gemma 4 E4B draws the map and the chart of the playground prompts after weather, an incident and a generated page in the same chat. The guide tells the model to fill in what the user leaves out (the coordinates of a place, sample numbers), but a prompt that names the places or the numbers works more often.
+As a skill it works in the first turn, but once the chat has a few turns, Gemma 4 E2B and E4B skip `ui` and answer in prose or ask for the data. So the A2UI example picks per model: the skill for Gemini Nano, whose context the browser sets, and the guide in the system prompt for the others.
+
+```ts
+const generativeUi = new GenerativeUi({
+  guide: (): GuideMode =>
+    agent.engine().kind === EngineKind.PromptApi ? 'skill' : 'context',
+});
+new ToolCalling({
+  localTools: [generativeUi.skill],
+  checks: [generativeUi.check],
+});
+```
+
+With the guide in the system prompt, Gemma 4 E4B draws the map and the chart of the playground prompts after weather, an incident and a generated page in the same chat. The guide tells the model to fill in what the user leaves out (the coordinates of a place, sample numbers), but a prompt that names the places or the numbers works more often.
 
 The map's default style loads its tiles from [OpenFreeMap](https://openfreemap.org): a map is the one part of the chat that goes to the network. Set your own style with `theme` on `generativeUI`.
 
-Try it: [Playground](/playground?platform=react), "Show me a map of Vienna with Stephansdom, Schönbrunn Palace and the Prater" or "Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190". Examples: `apps/angular-copilotkit`, `apps/react-copilotkit`, `apps/vue-copilotkit`.
+Try it: [Playground](/playground?platform=a2ui), "Show me a map of Vienna with Stephansdom, Schönbrunn Palace and the Prater" or "Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190". Example: `apps/a2ui-copilotkit`.
 
 ## Open Generative UI
 

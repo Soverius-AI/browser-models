@@ -17,6 +17,7 @@ export type {
 export {
   AgentEvents,
   MODEL_ACTIVITY,
+  type ContextUse,
   type CustomEvents,
   type ModelActivity,
   type ToolRepair,

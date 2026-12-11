@@ -276,6 +276,7 @@ pnpm start:docs       # docs site with the playground, http://localhost:4400
 | `start:engine`    | `apps/engine-chat`        | 4204 |
 | `start:agent`     | `apps/agent-chat`         | 4205 |
 | `start:assistant` | `apps/docs-assistant`     | 4206 |
+| `start:a2ui`      | `apps/a2ui-copilotkit`    | 4207 |
 
 | App                       | Layers | Port | Stack                                        | Shows                                                                                             |
 | ------------------------- | ------ | ---- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -285,6 +286,7 @@ pnpm start:docs       # docs site with the playground, http://localhost:4400
 | `apps/angular-copilotkit` | 1–3    | 4200 | Angular 22, `@copilotkit/angular` 2.0        | Angular components for the shared CopilotKit tools                                                |
 | `apps/react-copilotkit`   | 1–3    | 4201 | React 19, `@copilotkit/react-core` 2.0       | React components for the shared CopilotKit tools                                                  |
 | `apps/vue-copilotkit`     | 1–3    | 4202 | Vue 3, `@copilotkit/vue` 2.0                 | Vue components for the shared CopilotKit tools                                                    |
+| `apps/a2ui-copilotkit`    | 1–3    | 4207 | React 19, `@copilotkit/react-core` 2.0       | CopilotKit's A2UI components alone (map, chart, a form), small enough for Gemini Nano             |
 | `apps/docs-assistant`     | 1–3    | 4206 | React 19, CopilotKit                         | these docs, asked by a model in your browser: search tool, page cards; "Ask the docs" on the site |
 
 All examples share:
@@ -302,8 +304,8 @@ The CopilotKit examples also have a "Models on this device" panel that lists and
 | `What time is it?`                                                                                                                                                         | local tool                                                               |
 | `What is the page title?`                                                                                                                                                  | WebMCP page tool                                                         |
 | `What is the weather in Vienna?`                                                                                                                                           | generative UI: a card rendered from a tool call                          |
-| `Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190`                                                                                                      | A2UI: the model composes CopilotKit's Chart component                    |
-| `Build a sign-up card with a title, a text field for the name, a select for the country, a checkbox for the newsletter, a slider for the age, a badge and a submit button` | A2UI: a form of CopilotKit's input components                            |
+| `Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190`                                                                                                      | A2UI app: the model composes CopilotKit's Chart component                |
+| `Build a sign-up card with a title, a text field for the name, a select for the country, a checkbox for the newsletter, a slider for the age, a badge and a submit button` | A2UI app: a form of CopilotKit's input components                        |
 | `Build a tip calculator`                                                                                                                                                   | Open Generative UI: the model writes a page, shown in a sandboxed iframe |
 | `Plan a trip to Vienna`                                                                                                                                                    | a card that fills in while the tool arguments stream                     |
 | `docs for react` (vanilla)                                                                                                                                                 | two calls to the Context7 MCP server, after you switch it on             |

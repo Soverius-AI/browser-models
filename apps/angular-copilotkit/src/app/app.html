@@ -38,6 +38,13 @@
           {{ browserModels.agent.engine(browserModels.selectedModel()).id }} ·
           {{ browserModels.availability() }}
         </span>
+        <span
+          data-testid="context"
+          class="badge badge-soft"
+          [class]="contextBadge(contextUse())"
+        >
+          {{ contextText(contextUse()) }}
+        </span>
 
         @switch (browserModels.availability()) {
           @case ('downloadable') {

@@ -1,13 +1,13 @@
 import { BrowserModelsAgent } from '@soverius-ai/browser-models-agui';
 import { ToolCalling } from '@soverius-ai/browser-models-tools';
 import {
-  GenerativeUi,
   OpenGenerativeUi,
   SandboxedUiCheck,
 } from '@soverius-ai/browser-models-tools/copilotkit';
 import { WebMcpTools } from '@soverius-ai/browser-models-tools/webmcp';
 import {
   Context7Tools,
+  ContextMeter,
   createExampleModels,
   currentTime,
   modelFromUrl,
@@ -21,19 +21,10 @@ const engines = createExampleModels();
 //    tools and Context7 over MCP (off unless the page is opened with `?mcp=context7`). The tools
 //    CopilotKit registers in the page come with every run by themselves.
 export const context7 = new Context7Tools();
-// Generative UI (see below). Its guide stays in the system prompt: as a skill (`guide: 'skill'`),
-// Gemma 4 skips it once the chat has a few turns. Its check sends a `render_ui` call the
-// catalog cannot draw back to the model, like `SandboxedUiCheck` does for a generated page.
-const generativeUi = new GenerativeUi();
 const tools = new ToolCalling({
   localTools: [currentTime, new WebMcpTools(), context7],
-  // A generated page whose script looks for elements the page lacks goes back to the model, and
-  // so does one that draws a chart or a map: the Chart and Map components draw those.
-  checks: [
-    new SandboxedUiCheck(),
-    generativeUi.check,
-    generativeUi.sandboxCheck,
-  ],
+  // A generated page whose script looks for elements the page lacks goes back to the model.
+  checks: [new SandboxedUiCheck()],
 });
 
 // 3. Agent (@soverius-ai/browser-models-agui): CopilotKit talks to it like to any AG-UI agent.
@@ -43,12 +34,11 @@ export const agent = new BrowserModelsAgent({
   defaultModel: modelFromUrl(),
   tools,
 });
+// The context the chat takes, for the header. Created before CopilotKit copies the agent: a copy
+// keeps the listeners the agent has by then.
+export const contextMeter = new ContextMeter(agent);
 // Open Generative UI: reports the streamed `generateSandboxedUi` tool call as the activity
 // messages CopilotKit renders in a sandboxed iframe.
 agent.use(new OpenGenerativeUi());
-// Generative UI: gives the model CopilotKit's `render_ui` tool and turns its calls into the
-// components CopilotKit draws (Map, Chart, …), as CopilotKit's server runtime would. The app
-// draws them with `provideStandardUi` (standard-ui.ts).
-agent.use(generativeUi);
 
 // 4. Model state: `provideBrowserModels(withAgent(agent))` in app.config.ts turns it into signals.

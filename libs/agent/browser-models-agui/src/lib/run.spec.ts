@@ -166,12 +166,17 @@ describe('AgentRun without tools', () => {
 });
 
 describe('AgentRun with tools of your own', () => {
-  /** Tools whose calls are always valid; `lookup` runs in the agent, other tools in the client. */
+  /**
+   * Tools whose calls are valid, or all fail with `error`; `lookup` runs in the agent, other
+   * tools in the client.
+   */
   class FakeTools implements Tools {
     readonly checked: string[] = [];
 
+    constructor(private readonly error?: string) {}
+
     async start(): Promise<RunTools> {
-      const checked = this.checked;
+      const { checked, error } = this;
       return {
         tools: [{ name: 'lookup', description: 'Looks up' }],
         instructions: 'Call lookup.',
@@ -180,6 +185,7 @@ describe('AgentRun with tools of your own', () => {
         readPartial: () => undefined,
         async check(raw): Promise<CheckedCall> {
           checked.push(raw);
+          if (error !== undefined) return { ok: false, error };
           const { name } = JSON.parse(raw) as { name: string };
           return { ok: true, call: { name, arguments: {} }, steps: [] };
         },
@@ -225,6 +231,32 @@ describe('AgentRun with tools of your own', () => {
     expect(tools.checked).toEqual(['{"name": "lookup", "arguments": {}}']);
   });
 
+  const invalid = 'Invalid arguments for "lookup": "city" is required.';
+
+  it.each([
+    ['says nothing after the error', engine(call, '')],
+    ['runs out of steps', engine(call, call, call)],
+  ])('tells the user why a call failed when the model %s', async (_, model) => {
+    const all = await events({
+      engine: model,
+      input: input(),
+      tools: new FakeTools(invalid),
+    });
+
+    expect(text(all)).toBe(`The tool call failed. ${invalid}`);
+    expect(all.at(-1)?.type).toBe(EventType.RUN_FINISHED);
+  });
+
+  it('leaves a failed call to the model when it answers the error', async () => {
+    const all = await events({
+      engine: engine(call, 'I cannot look that up.'),
+      input: input(),
+      tools: new FakeTools(invalid),
+    });
+
+    expect(text(all)).toBe('I cannot look that up.');
+  });
+
   it("ends the run at a call to a client's tool", async () => {
     const model = engine(
       '```tool_call\n{"name": "showChart", "arguments": {}}\n```',
@@ -242,6 +274,32 @@ describe('AgentRun with tools of your own', () => {
         event.type === EventType.TOOL_CALL_START ? [event.toolCallName] : [],
       ),
     ).toEqual(['showChart']);
+  });
+});
+
+describe('AgentRun context', () => {
+  it('reports the tokens the engine counted, and its context size', async () => {
+    const model = Object.assign(
+      engine([
+        { type: 'text', text: 'Hello' },
+        { type: 'finish', reason: 'stop', usage: { totalTokens: 42 } },
+      ]),
+      { contextWindowSize: 4096 },
+    );
+
+    const all = await events({ engine: model, input: input() });
+
+    expect(all.flatMap((event) => AgentEvents.context(event) ?? [])).toEqual([
+      { tokens: 42, contextWindowSize: 4096 },
+    ]);
+  });
+
+  it('reports nothing when the engine counted nothing', async () => {
+    const all = await events({ engine: engine('Hello'), input: input() });
+
+    expect(all.flatMap((event) => AgentEvents.context(event) ?? [])).toEqual(
+      [],
+    );
   });
 });
 

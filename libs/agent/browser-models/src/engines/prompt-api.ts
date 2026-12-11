@@ -48,7 +48,8 @@ export class PromptApiEngine implements Engine {
   readonly supportsConstraint = true;
   readonly #languageModel: LanguageModelApi | undefined;
   readonly #expectations: LanguageModelExpectations;
-  readonly #download: SharedLoad<void>;
+  /** A session without history, from `load()` on: it tells the context size and counts tokens. */
+  readonly #download: SharedLoad<LanguageModelSession>;
   /** The session of the last finished turn, kept for the next turn of the same conversation. */
   #cached: CachedSession | undefined;
   #contextWindowSize: number | undefined;
@@ -64,13 +65,13 @@ export class PromptApiEngine implements Engine {
     this.#sampling = options.sampling;
     this.#download = new SharedLoad(
       (onProgress, signal) => this.#startDownload(onProgress, signal),
-      async () => undefined, // the browser keeps the model, there is nothing to free
+      async (meter) => meter.destroy(),
     );
   }
 
   /**
-   * The browser sets the context size and only a session tells it, so it is known from the
-   * first answer on.
+   * The browser sets the context size and only a session tells it, so it is known from
+   * `load()` on, or else from the first answer on.
    */
   get contextWindowSize(): number | undefined {
     return this.#contextWindowSize;
@@ -86,7 +87,7 @@ export class PromptApiEngine implements Engine {
     await this.#download.get(options);
   }
 
-  /** Stops a download this page is waiting for and destroys the kept session. */
+  /** Stops a download this page is waiting for and destroys the kept sessions. */
   async unload(): Promise<void> {
     await this.#download.reset();
     this.#cached?.session.destroy();
@@ -110,6 +111,11 @@ export class PromptApiEngine implements Engine {
     const previous = this.#cached;
     const reuse =
       previous && !previous.busy && sameMessages(previous.history, history);
+    await this.#ensureFits(
+      reuse ? [last] : messages,
+      reuse ? (PromptApiEngine.#usageOf(previous.session) ?? 0) : 0,
+      signal,
+    );
     if (previous && !previous.busy && !reuse) previous.session.destroy();
     const session = reuse
       ? previous.session
@@ -121,7 +127,7 @@ export class PromptApiEngine implements Engine {
           >,
           ...(signal ? { signal } : {}),
         });
-    this.#contextWindowSize = session.contextWindow ?? session.inputQuota;
+    this.#contextWindowSize = PromptApiEngine.#windowOf(session);
     const entry: CachedSession = { session, history, busy: true };
     this.#cached = entry;
 
@@ -143,7 +149,7 @@ export class PromptApiEngine implements Engine {
       signal?.throwIfAborted();
       entry.history = [...history, last, { role: 'assistant', content: reply }];
       completed = true;
-      const totalTokens = session.contextUsage ?? session.inputUsage;
+      const totalTokens = PromptApiEngine.#usageOf(session);
       yield {
         type: 'finish',
         reason: 'stop',
@@ -160,23 +166,60 @@ export class PromptApiEngine implements Engine {
     }
   }
 
-  /** Creating a session starts the browser's download; this may need a user gesture. */
+  /**
+   * Creates the session without history that `load()` keeps. Creating a session starts the
+   * browser's download; this may need a user gesture.
+   */
   async #startDownload(
     onProgress: (fraction: number) => void,
     signal: AbortSignal,
-  ): Promise<void> {
+  ): Promise<LanguageModelSession> {
     const api = this.#requiredApi();
-    if ((await api.availability(this.#expectations)) === 'available') return;
-    const session = await api.create({
+    const installed =
+      (await api.availability(this.#expectations)) === 'available';
+    const meter = await api.create({
       ...this.#expectations,
       signal,
-      monitor(monitor) {
-        monitor.addEventListener('downloadprogress', (event) =>
-          onProgress(event.loaded),
-        );
-      },
+      ...(!installed && {
+        monitor(monitor: CreateMonitor) {
+          monitor.addEventListener('downloadprogress', (event) =>
+            onProgress(event.loaded),
+          );
+        },
+      }),
     });
-    session.destroy();
+    if (signal.aborted) {
+      meter.destroy();
+      signal.throwIfAborted();
+    }
+    this.#contextWindowSize = PromptApiEngine.#windowOf(meter);
+    return meter;
+  }
+
+  /**
+   * Throws when `messages` do not fit in what is left of the context. The browser would get to
+   * work on a prompt it cannot hold; this fails at once and says by how much. Checked once
+   * `load()` has given the session that counts tokens; the agent loads before every run.
+   */
+  async #ensureFits(
+    messages: readonly ChatMessage[],
+    used: number,
+    signal: AbortSignal | undefined,
+  ): Promise<void> {
+    if (this.#download.state !== 'ready') return;
+    const meter = await this.#download.get(signal ? { signal } : {});
+    const window = PromptApiEngine.#windowOf(meter);
+    if (window === undefined) return;
+    const text = messages.map(({ content }) => content).join('\n\n');
+    const options = signal ? { signal } : {};
+    const needed = await (meter.measureContextUsage
+      ? meter.measureContextUsage(text, options)
+      : meter.measureInputUsage?.(text, options));
+    if (needed === undefined) return;
+    if (used + needed > window)
+      throw new Error(
+        `The prompt needs about ${needed} tokens, but the browser's model has room for ${window - used} more (${window} in all). Shorten the system prompt or the tools, or pick a model with a larger context.`,
+      );
   }
 
   /** Looked up on use, so the engine can be created where the API is missing (SSR). */
@@ -194,6 +237,16 @@ export class PromptApiEngine implements Engine {
         'The Prompt API (LanguageModel) is not available in this browser.',
       );
     return api;
+  }
+
+  /** The context size; `inputQuota` in browsers before `contextWindow`. */
+  static #windowOf(session: LanguageModelSession): number | undefined {
+    return session.contextWindow ?? session.inputQuota;
+  }
+
+  /** The tokens the session holds; `inputUsage` in browsers before `contextUsage`. */
+  static #usageOf(session: LanguageModelSession): number | undefined {
+    return session.contextUsage ?? session.inputUsage;
   }
 }
 

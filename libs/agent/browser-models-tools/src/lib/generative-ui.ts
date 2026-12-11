@@ -57,9 +57,15 @@ export interface GenerativeUiOptions {
    * Where the model reads the A2UI guide. `'context'` (default): in the system prompt, with
    * every run. `'skill'`: in {@link GenerativeUi.skill}, a tool the model calls before it shows
    * UI; the prompt keeps one line. Give the skill to `ToolCalling`, or the model never reads it.
+   *
+   * A function picks it for each run, for example by the model: the skill for one with a small
+   * context, the guide in the prompt for one that skips the skill once the chat grows.
    */
-  readonly guide?: 'context' | 'skill';
+  readonly guide?: GuideMode | ((input: RunAgentInput) => GuideMode);
 }
+
+/** Where the model reads the A2UI guide: see {@link GenerativeUiOptions.guide}. */
+export type GuideMode = 'context' | 'skill';
 
 /**
  * CopilotKit 2.0's generative UI (A2UI) for an agent that runs in the browser: the standard
@@ -134,7 +140,7 @@ export class GenerativeUi extends Middleware {
       // send it to the guide first.
       const again = `call ${GENERATIVE_UI_RENDER_TOOL} again with the fixed messages`;
       const next =
-        this.#guide === 'skill' && this.#components
+        this.#mode === 'skill' && this.#components
           ? `Call ${GENERATIVE_UI_SKILL} to read how to write the messages, then ${again}`
           : again.replace(/^./, (first) => first.toUpperCase());
       return `${reported.join('; ')} ${next}`;
@@ -174,11 +180,13 @@ export class GenerativeUi extends Middleware {
     | { readonly components: ReadonlySet<string>; readonly how: string }
     | undefined;
 
-  readonly #guide: 'context' | 'skill';
+  readonly #guide: NonNullable<GenerativeUiOptions['guide']>;
+  /** Where the latest run put the guide. */
+  #mode: GuideMode = 'context';
 
   /**
    * The A2UI guide as a skill, for `ToolCalling`'s `localTools`, with `guide: 'skill'`. It
-   * offers its tool only in runs with components.
+   * offers its tool only in runs with components and the guide in the skill.
    */
   readonly skill = new GenerativeUiSkill();
 
@@ -199,9 +207,11 @@ export class GenerativeUi extends Middleware {
   ): ReturnType<Middleware['run']> {
     const encoder = this.#encoder(input.threadId);
     encoder.read(input);
-    const plan = planRun(input, this.#guide);
+    this.#mode =
+      typeof this.#guide === 'function' ? this.#guide(input) : this.#guide;
+    const plan = planRun(input, this.#mode);
     this.#repair = plan.repair;
-    this.skill.set(this.#guide === 'skill' ? plan.guide : undefined);
+    this.skill.set(this.#mode === 'skill' ? plan.guide : undefined);
     this.#components = plan.repair &&
       plan.guide && {
         components: new Set(plan.repair.types.keys()),
@@ -253,10 +263,7 @@ interface RunPlan {
  * The setup of one run. Without components in the envelope the run gets no tool and no guide;
  * the producer still turns backend tool results (`{ "standard-ui": [messages] }`) into surfaces.
  */
-function planRun(
-  input: RunAgentInput,
-  guideMode: 'context' | 'skill',
-): RunPlan {
+function planRun(input: RunAgentInput, guideMode: GuideMode): RunPlan {
   const surfaceTargets = new Map<string, string>();
   const targetIds = new Set<string>();
   const envelope = readCopilotKitUIEnvelope(input.forwardedProps);

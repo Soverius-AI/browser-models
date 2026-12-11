@@ -17,7 +17,11 @@ import { closeJson } from './lib/partial-json.ts';
 
 import { SANDBOXED_UI_TOOL } from './lib/generative-ui.ts';
 
-export { GenerativeUi, type GenerativeUiOptions } from './lib/generative-ui.ts';
+export {
+  GenerativeUi,
+  type GenerativeUiOptions,
+  type GuideMode,
+} from './lib/generative-ui.ts';
 export { GenerativeUiSkill } from './lib/generative-ui-skill.ts';
 export { SandboxedUiCheck } from './lib/sandboxed-ui-check.ts';
 
@@ -104,6 +108,15 @@ function sandboxArguments(written: Record<string, unknown>) {
  * ```
  */
 export class OpenGenerativeUi extends Middleware {
+  /**
+   * What the model reads of `generateSandboxedUi`. CopilotKit's own description is some 3,000
+   * characters of rules for large models; a small one takes "generate parameters in exactly this
+   * order" for an order to write the arguments into its reply, and calls no tool. The design
+   * rules come with CopilotKit's `designSkill`.
+   */
+  static readonly #description =
+    'Shows a small web page you write, in a sandboxed frame: a calculator, a form or a small app the user asks you to build. Arguments, in this order: initialHeight in pixels, css, html, jsFunctions (the functions the page needs) and jsExpressions (calls of those functions; the first one sets the page up, for example ["init()"]). The scripts run once the html is on the page. The page cannot use storage, cookies or requests to this site.';
+
   /** Passes the agent's events on and adds the `open-generative-ui` activity messages. */
   // Typed through the base class: the declarations name no rxjs of their own.
   run(
@@ -111,7 +124,12 @@ export class OpenGenerativeUi extends Middleware {
     next: AbstractAgent,
   ): ReturnType<Middleware['run']> {
     const calls = new SandboxCalls();
-    return this.runNext(input, next).pipe(
+    const tools = input.tools.map((tool) =>
+      tool.name === TOOL_NAME
+        ? { ...tool, description: OpenGenerativeUi.#description }
+        : tool,
+    );
+    return this.runNext({ ...input, tools }, next).pipe(
       concatMap((event) => calls.handle(event)),
     );
   }

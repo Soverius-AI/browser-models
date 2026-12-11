@@ -48,6 +48,7 @@
           "cp -R dist/docs-examples/angular/browser apps/docs/static/examples/angular",
           "cd apps/react-copilotkit && pnpm exec vite build --base /examples/react/ --outDir ../docs/static/examples/react --emptyOutDir",
           "cd apps/vue-copilotkit && pnpm exec vite build --base /examples/vue/ --outDir ../docs/static/examples/vue --emptyOutDir",
+          "cd apps/a2ui-copilotkit && pnpm exec vite build --base /examples/a2ui/ --outDir ../docs/static/examples/a2ui --emptyOutDir",
           "cd apps/vanilla-agui && pnpm exec vite build --base /examples/vanilla/ --outDir ../docs/static/examples/vanilla --emptyOutDir",
           "cd apps/engine-chat && pnpm exec vite build --base /examples/engine/ --outDir ../docs/static/examples/engine --emptyOutDir",
           "cd apps/agent-chat && pnpm exec vite build --base /examples/agent/ --outDir ../docs/static/examples/agent --emptyOutDir",

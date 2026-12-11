@@ -13,6 +13,11 @@ const platforms = {
   },
   react: { name: 'React', logo: 'react', docs: '/docs/frameworks/react' },
   vue: { name: 'Vue', logo: 'vuedotjs', docs: '/docs/frameworks/vue' },
+  a2ui: {
+    name: 'A2UI',
+    logo: 'copilotkit',
+    docs: '/docs/tools/generative-ui',
+  },
   vanilla: {
     name: 'Vanilla',
     logo: 'typescript',
@@ -68,7 +73,7 @@ const examples: readonly Example[] = [
   {
     title: 'Chat',
     text: 'Text streams from the model on your device.',
-    prompts: on([...all, ...plain], 'Hello'),
+    prompts: on([...all, ...plain, 'a2ui'], 'Hello'),
   },
   {
     title: 'Thinking',
@@ -92,7 +97,7 @@ const examples: readonly Example[] = [
     title: 'A2UI components',
     text: 'The model composes CopilotKit components with render_ui: a MapLibre map, a chart, a form.',
     prompts: on(
-      copilotKit,
+      ['a2ui'],
       'Show me a map of Vienna with Stephansdom, Schönbrunn Palace and the Prater',
       'Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190',
       'Build a sign-up card with a title, a text field for the name, a select for the country, a checkbox for the newsletter, a slider for the age, a badge and a submit button',
