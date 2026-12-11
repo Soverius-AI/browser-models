@@ -31,16 +31,11 @@ test('draws a sign-up card with the CopilotKit form components', async ({
   // The prompt of the docs playground.
   await send(
     page,
-    'Build a sign-up card with a title, a text field for the name, a select for the country, a checkbox for the newsletter, a slider for the age, a badge and a submit button',
+    'Build a sign-up card with a name field, a country select and a submit button',
   );
   await expect(page.getByText('Create your account')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Name' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Country' })).toBeVisible();
-  await expect(
-    page.getByRole('checkbox', { name: 'Send me the newsletter' }),
-  ).toBeVisible();
-  await expect(page.getByRole('slider', { name: 'Age' })).toBeVisible();
-  await expect(page.getByText('Free plan')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign up' })).toBeVisible();
 });
 

@@ -32,22 +32,20 @@ export const viennaMap = surface([
   },
 ]);
 
-/** "sign-up": a form in a Card, with each input the example keeps. */
+/** "sign-up": a form in a Card: a name field, a country select and a submit button. */
 export const signUpForm = surface([
   { id: 'root', component: 'Card', children: ['title', 'form'] },
   { id: 'title', component: 'Title', text: 'Create your account' },
   {
     id: 'form',
     component: 'Form',
-    children: ['name', 'country', 'newsletter', 'age', 'plan', 'submit'],
+    children: ['name', 'country', 'submit'],
     onSubmit: {
       event: {
         name: 'signUp',
         context: {
           name: { '@path': '/name' },
           country: { '@path': '/country' },
-          newsletter: { '@path': '/newsletter' },
-          age: { '@path': '/age' },
         },
       },
     },
@@ -65,21 +63,6 @@ export const signUpForm = surface([
     options: ['Austria', 'Germany', 'Switzerland'],
     value: { '@path': '/country' },
   },
-  {
-    id: 'newsletter',
-    component: 'CheckBox',
-    label: 'Send me the newsletter',
-    value: { '@path': '/newsletter' },
-  },
-  {
-    id: 'age',
-    component: 'Slider',
-    label: 'Age',
-    min: 18,
-    max: 99,
-    value: { '@path': '/age' },
-  },
-  { id: 'plan', component: 'Badge', label: 'Free plan' },
   {
     id: 'submit',
     component: 'Button',

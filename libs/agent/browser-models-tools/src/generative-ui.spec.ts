@@ -595,6 +595,47 @@ describe('GenerativeUi', () => {
     expect(drawnMarkers(out, 'root_0')).toEqual(['Vienna']);
   });
 
+  it('reads a child named in an object, or a list written as a string, as ids', async () => {
+    // Gemma 4 E4B, asked for a sign-up card: "children" of `{ "componentId": … }` objects.
+    const markers = vienna.messages[0]?.createSurface.components[0]?.markers;
+    const map = (id: string) => ({ id, component: 'Map', markers });
+    const call = JSON.stringify({
+      messages: [
+        {
+          createSurface: {
+            catalogId: 'test/layout@1',
+            components: [
+              {
+                id: 'root',
+                component: 'Column',
+                children: [{ componentId: 'a' }, { id: 'side' }],
+              },
+              { id: 'side', component: 'Column', children: 'b, c' },
+              map('a'),
+              map('b'),
+              map('c'),
+            ],
+          },
+        },
+      ],
+    });
+    const { events: out } = await run(
+      new GenerativeUi(),
+      input(withUi('tool', layout)),
+      [started, ...renderCall(call), end(), finished] as BaseEvent[],
+    );
+
+    expect(results(out)).toMatchObject([{ status: 'rendered' }]);
+    expect(
+      activities(out)
+        .flatMap(({ patch }) => patch ?? [])
+        .find(({ path }) => path === '/document/components')?.value,
+    ).toMatchObject({
+      root: { props: { children: ['a', 'side'] } },
+      side: { props: { children: ['b', 'c'] } },
+    });
+  });
+
   it('draws a layout that a model wrote again inside itself', async () => {
     // Gemma 4 E4B, late in a long call: '"children:",' and then the list once more, changed.
     const markers = vienna.messages[0]?.createSurface.components[0]?.markers;

@@ -100,7 +100,7 @@ const examples: readonly Example[] = [
       ['a2ui'],
       'Show me a map of Vienna with Stephansdom, Schönbrunn Palace and the Prater',
       'Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190',
-      'Build a sign-up card with a title, a text field for the name, a select for the country, a checkbox for the newsletter, a slider for the age, a badge and a submit button',
+      'Build a sign-up card with a name field, a country select and a submit button',
     ),
   },
   {

@@ -299,16 +299,16 @@ All examples share:
 
 The CopilotKit examples also have a "Models on this device" panel that lists and deletes downloads.
 
-| Try                                                                                                                                                                        | What happens                                                             |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `What time is it?`                                                                                                                                                         | local tool                                                               |
-| `What is the page title?`                                                                                                                                                  | WebMCP page tool                                                         |
-| `What is the weather in Vienna?`                                                                                                                                           | generative UI: a card rendered from a tool call                          |
-| `Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190`                                                                                                      | A2UI app: the model composes CopilotKit's Chart component                |
-| `Build a sign-up card with a title, a text field for the name, a select for the country, a checkbox for the newsletter, a slider for the age, a badge and a submit button` | A2UI app: a form of CopilotKit's input components                        |
-| `Build a tip calculator`                                                                                                                                                   | Open Generative UI: the model writes a page, shown in a sandboxed iframe |
-| `Plan a trip to Vienna`                                                                                                                                                    | a card that fills in while the tool arguments stream                     |
-| `docs for react` (vanilla)                                                                                                                                                 | two calls to the Context7 MCP server, after you switch it on             |
+| Try                                                                            | What happens                                                             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `What time is it?`                                                             | local tool                                                               |
+| `What is the page title?`                                                      | WebMCP page tool                                                         |
+| `What is the weather in Vienna?`                                               | generative UI: a card rendered from a tool call                          |
+| `Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190`          | A2UI app: the model composes CopilotKit's Chart component                |
+| `Build a sign-up card with a name field, a country select and a submit button` | A2UI app: a form of CopilotKit's input components                        |
+| `Build a tip calculator`                                                       | Open Generative UI: the model writes a page, shown in a sandboxed iframe |
+| `Plan a trip to Vienna`                                                        | a card that fills in while the tool arguments stream                     |
+| `docs for react` (vanilla)                                                     | two calls to the Context7 MCP server, after you switch it on             |
 
 ## Development
 

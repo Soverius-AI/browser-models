@@ -27,20 +27,20 @@ pnpm start:docs            # this site, http://localhost:4400
 pnpm nx run-many -t e2e    # all examples, with the demo engine
 ```
 
-| Demo prompt                                                                                                                                                                | App             | What happens                                    |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------- |
-| `think about it`                                                                                                                                                           | engine, agent   | thinking shown apart from the answer            |
-| `What time is it?`                                                                                                                                                         | tool apps       | local tool                                      |
-| `What is the page title?`                                                                                                                                                  | tool apps       | WebMCP page tool                                |
-| `Add a todo: buy milk, high priority`                                                                                                                                      | CopilotKit apps | frontend tool that updates the page             |
-| `What is the weather in Vienna`                                                                                                                                            | CopilotKit apps | frontend tool whose result a component shows    |
-| `Show me incident INC-4711`                                                                                                                                                | CopilotKit apps | generative UI: a component of the app           |
-| `Change the background to light blue`                                                                                                                                      | CopilotKit apps | frontend tool that changes the page             |
-| `Plan a trip to Vienna`                                                                                                                                                    | CopilotKit apps | a card that fills in while the arguments stream |
-| `Show me a map of Vienna with Stephansdom, Schönbrunn Palace and the Prater`                                                                                               | A2UI app        | A2UI: CopilotKit's Map component                |
-| `Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190`                                                                                                      | A2UI app        | A2UI: CopilotKit's Chart component              |
-| `Build a sign-up card with a title, a text field for the name, a select for the country, a checkbox for the newsletter, a slider for the age, a badge and a submit button` | A2UI app        | A2UI: a form of CopilotKit's input components   |
-| `Build a tip calculator`                                                                                                                                                   | CopilotKit apps | Open Generative UI: a page with inputs          |
-| `how do I check the Prompt API`                                                                                                                                            | docs assistant  | `searchDocs`, an answer, a card for the page    |
+| Demo prompt                                                                    | App             | What happens                                    |
+| ------------------------------------------------------------------------------ | --------------- | ----------------------------------------------- |
+| `think about it`                                                               | engine, agent   | thinking shown apart from the answer            |
+| `What time is it?`                                                             | tool apps       | local tool                                      |
+| `What is the page title?`                                                      | tool apps       | WebMCP page tool                                |
+| `Add a todo: buy milk, high priority`                                          | CopilotKit apps | frontend tool that updates the page             |
+| `What is the weather in Vienna`                                                | CopilotKit apps | frontend tool whose result a component shows    |
+| `Show me incident INC-4711`                                                    | CopilotKit apps | generative UI: a component of the app           |
+| `Change the background to light blue`                                          | CopilotKit apps | frontend tool that changes the page             |
+| `Plan a trip to Vienna`                                                        | CopilotKit apps | a card that fills in while the arguments stream |
+| `Show me a map of Vienna with Stephansdom, Schönbrunn Palace and the Prater`   | A2UI app        | A2UI: CopilotKit's Map component                |
+| `Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190`          | A2UI app        | A2UI: CopilotKit's Chart component              |
+| `Build a sign-up card with a name field, a country select and a submit button` | A2UI app        | A2UI: a form of CopilotKit's input components   |
+| `Build a tip calculator`                                                       | CopilotKit apps | Open Generative UI: a page with inputs          |
+| `how do I check the Prompt API`                                                | docs assistant  | `searchDocs`, an answer, a card for the page    |
 
 The three CopilotKit apps offer the same tools in the same order, described in one place: `DemoTools` in `libs/examples/shared/src/lib/demo-tools.ts`. A small model answers the same prompt differently when a tool or a word of its description changes. Each app only adds its handlers and components. The model reads how to build A2UI from the `ui` [skill](../tools/index.md#skills) of `GenerativeUi`.

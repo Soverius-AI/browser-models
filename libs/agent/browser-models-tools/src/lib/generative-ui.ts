@@ -677,6 +677,8 @@ const REPAIR_ROUNDS = 3;
  *
  * - A message without `"version"` gets A2UI's version: there is only one.
  * - A `createSurface` without `"surfaceId"` gets the call's: the surface is the call's anyway.
+ * - A child named in an object (`{ "componentId": "title" }`) is its id, and a `children`
+ *   string is a list of ids.
  * - A child written inline in `children` or `child` moves into the list of components, and a
  *   component written inside `"component": {…}` comes out of it. A component written as a
  *   message of its own (a bracket closed too early) joins the components before it.
@@ -903,6 +905,9 @@ function hoistChildren(components: readonly unknown[]): unknown[] {
     const inline: [unknown, string][] = [];
     const refer = (child: unknown, index: number): unknown => {
       const inner = unwrapped(child);
+      // Gemma 4 E4B names a child in an object: `{ "componentId": "title" }` is the id "title".
+      if (inner && inner['component'] === undefined && !('path' in inner))
+        return asString(inner['id']) ?? asString(inner['componentId']) ?? child;
       if (!inner || typeof inner['component'] !== 'string') return child;
       const childId =
         asString(inner['id']) ??
@@ -914,8 +919,13 @@ function hoistChildren(components: readonly unknown[]): unknown[] {
     // Gemma 4 writes a component again, changed, further on: the first one stays.
     if (seen.has(id)) return id;
     seen.add(id);
-    // A list in the list: `"children": [a, [b, c]]`.
-    const children = asArray(value['children'])?.flat(Infinity);
+    // A list in the list: `"children": [a, [b, c]]`. A list as one string: `"title, name"`.
+    const written = value['children'];
+    const children = (
+      typeof written === 'string'
+        ? written.split(/[\s,]+/).filter((id) => id)
+        : asArray(written)
+    )?.flat(Infinity);
     list.push({
       ...(asString(value['id']) === undefined ? rest : value),
       id,
