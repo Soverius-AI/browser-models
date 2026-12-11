@@ -1,5 +1,6 @@
 import type { Engine, GenerateRequest } from '@soverius-ai/browser-models';
-import { barChart, tipCalculator, type SandboxDemo } from './sandbox-demos';
+import { tipCalculator, type SandboxDemo } from './sandbox-demos';
+import { salesChart, viennaMap } from './widgets';
 
 /**
  * A tiny scripted engine for trying the example without a real model, and for the e2e test.
@@ -10,8 +11,10 @@ import { barChart, tipCalculator, type SandboxDemo } from './sandbox-demos';
  * "think" → thinking in <think> tags, then an answer,
  * "search the docs for <x>" or "how do I <x>" → searchDocs, then an answer and showDocsPage
  * (the docs assistant),
- * "calculator" or "chart" → generateSandboxedUi (CopilotKit's Open Generative UI: the model
- * writes HTML, CSS and JavaScript, shown in a sandboxed iframe; the chart loads Chart.js),
+ * "map", "sales" or "chart" → render_ui (CopilotKit's generative UI: A2UI components, here a
+ * Map and a Chart, drawn by CopilotKit in the chat),
+ * "calculator" → generateSandboxedUi (CopilotKit's Open Generative UI: the model writes HTML,
+ * CSS and JavaScript, shown in a sandboxed iframe),
  * "docs for <library>" or "context7 <library>" → context7__resolve-library-id, then
  * context7__query-docs with the id it returned (Context7 over remote MCP), then a short summary.
  */
@@ -90,8 +93,10 @@ async function* script({
       libraryName: CONTEXT7.exec(last)?.[1] ?? '',
       query: last,
     });
-  } else if (/chart/i.test(last)) {
-    yield* toolCall(signal, 'generateSandboxedUi', barChart, 30);
+  } else if (/\bmap\b/i.test(last)) {
+    yield* toolCall(signal, 'render_ui', viennaMap, 30);
+  } else if (/\bsales\b|chart/i.test(last)) {
+    yield* toolCall(signal, 'render_ui', salesChart, 30);
   } else if (/calculator/i.test(last)) {
     yield* toolCall(signal, 'generateSandboxedUi', tipCalculator, 30);
   } else if (/trip/i.test(last)) {
@@ -163,7 +168,7 @@ function excerpt(result: string): string {
 async function* toolCall(
   signal: AbortSignal | undefined,
   name: string,
-  args: Record<string, unknown> | SandboxDemo,
+  args: object | SandboxDemo,
   chunk = 6,
 ): AsyncGenerator<string> {
   const block =

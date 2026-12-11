@@ -138,29 +138,6 @@ Both kinds of generative UI, including Open Generative UI (the model writes the 
 
 `toolCall()` changes for every arguments delta. `status`: `in-progress` (partial `args`) → `executing` → `complete`.
 
-`<copilot-chat>` of `@copilotkit/angular` 0.7 reports `executing` with `args: { _raw }` while arguments stream. `streamingToolCall` maps that to `in-progress` with the arguments so far. It is code of the example, not of a package: copy it.
-
-```ts
-// streaming-tool-call.ts
-import {
-  parseToolCallArguments,
-  type AngularToolCall,
-} from '@copilotkit/angular';
-
-export function streamingToolCall<Args extends Record<string, unknown>>(
-  call: AngularToolCall<Args>,
-): AngularToolCall<Args> {
-  const raw: unknown = (call.args as Record<string, unknown>)['_raw'];
-  if (call.status !== 'executing' || typeof raw !== 'string') return call;
-  return {
-    ...(call.name ? { name: call.name } : {}),
-    args: parseToolCallArguments(raw, true) as Partial<Args>,
-    status: 'in-progress',
-    result: undefined,
-  };
-}
-```
-
 ```ts
 // trip-plan.ts
 import { Component, input } from '@angular/core';
@@ -170,14 +147,13 @@ import {
   type ToolRenderer,
 } from '@copilotkit/angular';
 import * as z from 'zod';
-import { streamingToolCall } from './streaming-tool-call';
 
 type TripArgs = { city: string; stops: string[] };
 
 @Component({
   selector: 'app-trip-plan',
   template: `
-    @let call = streaming(toolCall());
+    @let call = toolCall();
     <div [attr.data-status]="call.status">
       <h3>Trip to {{ call.args.city ?? '…' }}</h3>
       <ol>
@@ -190,7 +166,6 @@ type TripArgs = { city: string; stops: string[] };
 })
 export class TripPlan implements ToolRenderer<TripArgs> {
   readonly toolCall = input.required<AngularToolCall<TripArgs>>();
-  protected readonly streaming = streamingToolCall;
 }
 
 /** Call it in an injection context, for example a component constructor. */

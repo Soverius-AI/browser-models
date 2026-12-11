@@ -23,6 +23,10 @@ export const engines = {
     'hf://litert-community/gemma-4-E2B-it-litert-lm',
     { contextWindowSize: 16384, sampling: 'balanced' },
   ),
+  gemmaE4bLiteRtLm: new LiteRtLmEngine(
+    'hf://litert-community/gemma-4-E4B-it-litert-lm',
+    { contextWindowSize: 16384, sampling: 'balanced' },
+  ),
   demo: demoEngine(),
 };
 
@@ -33,6 +37,7 @@ export const labels: Readonly<Record<EngineId, string>> = {
   gemma: 'Gemma 4 E2B · WebLLM (WebGPU, ~3.4 GB GPU memory)',
   qwen: 'Qwen3 0.6B · transformers.js (WebGPU, ~0.6 GB)',
   gemmaLiteRtLm: 'Gemma 4 E2B · LiteRT-LM (WebGPU, ~2.3 GB)',
+  gemmaE4bLiteRtLm: 'Gemma 4 E4B · LiteRT-LM (WebGPU, ~3.3 GB)',
   demo: 'Demo · scripted, no model',
 };
 

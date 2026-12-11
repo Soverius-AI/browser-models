@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useFrontendTool } from '@copilotkit/vue/v2';
+import { useFrontendTool } from '@copilotkit/vue';
 import { DemoTools } from '@soverius-ai/example-shared';
 
 // `change_background`, the frontend tool example of the CopilotKit Angular docs, so that every

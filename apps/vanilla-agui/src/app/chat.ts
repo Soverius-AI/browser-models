@@ -12,7 +12,12 @@ const frontendTools: Tool[] = [
     description: 'Change the page background color.',
     parameters: {
       type: 'object',
-      properties: { color: { type: 'string' } },
+      properties: {
+        color: {
+          type: 'string',
+          description: 'A CSS color, such as lightblue or #add8e6',
+        },
+      },
       required: ['color'],
     },
   },
@@ -22,8 +27,21 @@ function runFrontendTool(call: ToolCall): string {
   const args = JSON.parse(call.function.arguments || '{}') as {
     color?: string;
   };
-  document.body.style.background = args.color ?? '';
-  return `Background set to ${args.color}`;
+  // Models write "light blue" for lightblue. A color the browser does not know would change
+  // nothing while the tool said it did: the model is told instead.
+  const written = (args.color ?? '').trim();
+  const color = [written, written.replace(/\s+/g, '')].find(isColor);
+  if (!color)
+    return `"${written}" is not a CSS color. Call change_background again with one, such as lightblue or #add8e6.`;
+  document.body.style.background = color;
+  return `Background set to ${color}`;
+}
+
+/** Whether the browser reads `value` as a color: a style declaration drops one it does not. */
+function isColor(value: string): boolean {
+  const style = document.createElement('div').style;
+  style.color = value;
+  return value !== '' && style.color !== '';
 }
 
 /** Sends a user message and runs the agent until no frontend tool call is left. */

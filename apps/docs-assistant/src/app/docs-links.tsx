@@ -1,5 +1,5 @@
-import { CopilotChatAssistantMessage } from '@copilotkit/react-core/v2';
-import type { ComponentProps } from 'react';
+import { CopilotChatAssistantMessage } from '@copilotkit/react-core';
+import type { ComponentProps, ReactNode } from 'react';
 import { docs } from './agent';
 import type { DocsIndex } from './docs-index';
 import { openDocsPage } from './docs-tools';
@@ -93,18 +93,30 @@ type MarkdownProps = ComponentProps<
 >;
 
 /** CopilotKit's answer markdown, with links that go to pages of these docs. */
-export function DocsMarkdown({ content, components, ...props }: MarkdownProps) {
+export function DocsMarkdown({
+  content,
+  nodeRenderers,
+  ...props
+}: MarkdownProps) {
   return (
     <CopilotChatAssistantMessage.MarkdownRenderer
       {...props}
       content={DocsLinks.complete(content)}
-      components={{ ...components, a: DocsLink }}
+      nodeRenderers={{
+        ...nodeRenderers,
+        link: ({ node, children }) => (
+          <DocsLink href={node.url}>{children}</DocsLink>
+        ),
+        autolink: ({ node }) => (
+          <DocsLink href={node.url}>{node.text}</DocsLink>
+        ),
+      }}
     />
   );
 }
 
 /** A docs page opens in the docs site, like the page card; other links in a new tab. */
-function DocsLink({ href = '', children }: ComponentProps<'a'>) {
+function DocsLink({ href, children }: { href: string; children: ReactNode }) {
   const target = links.resolve(href);
   if (target.kind === 'none') return <span>{children}</span>;
   if (target.kind === 'external')

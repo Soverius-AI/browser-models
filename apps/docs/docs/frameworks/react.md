@@ -9,8 +9,7 @@ import {
   CopilotChat,
   CopilotKitProvider,
   useFrontendTool,
-} from '@copilotkit/react-core/v2';
-import '@copilotkit/react-core/v2/styles.css';
+} from '@copilotkit/react-core';
 import { PromptApiEngine } from '@soverius-ai/browser-models/prompt-api';
 import { BrowserModelsAgent } from '@soverius-ai/browser-models-agui';
 import { ToolCalling } from '@soverius-ai/browser-models-tools';
@@ -75,7 +74,7 @@ export const models = new ModelStore(agent); // module level, not in a component
 
 ```tsx
 // app.tsx
-import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core/v2';
+import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core';
 import { agent } from './agent';
 
 export function App() {
@@ -128,7 +127,7 @@ import {
   CopilotChat,
   CopilotKitProvider,
   type ReactActivityMessageRenderer,
-} from '@copilotkit/react-core/v2';
+} from '@copilotkit/react-core';
 import { MODEL_ACTIVITY } from '@soverius-ai/browser-models-agui';
 import * as z from 'zod';
 import { agent } from './agent';
@@ -170,7 +169,7 @@ Both kinds of generative UI, including Open Generative UI (the model writes the 
 `render` runs for every arguments delta. `status`: `inProgress` (partial `args`) → `executing` → `complete`.
 
 ```tsx
-import { useFrontendTool } from '@copilotkit/react-core/v2';
+import { useFrontendTool } from '@copilotkit/react-core';
 import * as z from 'zod';
 
 export function TripPlan() {

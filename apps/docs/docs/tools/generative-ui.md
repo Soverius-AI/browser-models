@@ -4,11 +4,12 @@ title: Generative UI
 
 # Generative UI
 
-The model calls a tool, and the chat shows a component instead of text. Both kinds work with CopilotKit and streamed tool calls.
+The model calls a tool, and the chat shows a component instead of text. All three kinds work with CopilotKit and streamed tool calls.
 
 | Kind                  | Who writes the UI | How                                                                                 |
 | --------------------- | ----------------- | ----------------------------------------------------------------------------------- |
 | Tool with a component | you               | a frontend tool with a `render` (or `component`); the model fills in the arguments  |
+| CopilotKit components | the model         | the model composes CopilotKit's components (Map, Chart, Table, …) as A2UI           |
 | Open Generative UI    | the model         | the model writes HTML, CSS and JavaScript; CopilotKit runs it in a sandboxed iframe |
 
 ## Tool with a component
@@ -22,7 +23,7 @@ Register a frontend tool and give it a component. The component gets the argumen
 | Vue       | `useFrontendTool({ …, render })`         | [Vue](../frameworks/vue.md#streaming-tool-calls)         |
 
 ```tsx
-import { useFrontendTool } from '@copilotkit/react-core/v2';
+import { useFrontendTool } from '@copilotkit/react-core';
 import { z } from 'zod';
 
 export function Weather() {
@@ -43,6 +44,101 @@ export function Weather() {
 ```
 
 The agent needs `tools: new ToolCalling()` (the client's tools come with every run); CopilotKit runs the tool and starts the follow-up run.
+
+## CopilotKit components (A2UI)
+
+CopilotKit 2.0's generative UI: the model calls `render_ui` with A2UI (Agent-to-User Interface) messages that compose components from a catalog, and CopilotKit draws them in the chat. The standard catalog (`standardUI`) has layout, text, inputs, tables, a `Chart` and a `Map`; add your own with `createGenerativeUI`. Two steps.
+
+### 1. Agent
+
+```ts
+import { GenerativeUi } from '@soverius-ai/browser-models-tools/copilotkit';
+
+const generativeUi = new GenerativeUi();
+const tools = new ToolCalling({
+  checks: [generativeUi.check, generativeUi.sandboxCheck],
+});
+// … the agent with `tools`, then:
+agent.use(generativeUi);
+```
+
+CopilotKit sends its catalog with every run (`forwardedProps.copilotkit.ui`). Its server runtime normally gives the model `render_ui` with a guide, and turns the calls into surfaces; an agent in the browser has no runtime, so `GenerativeUi` does it. The agent streams the call; `GenerativeUi` draws it at its end, with the arguments the agent repaired, so a broken call never shows half a surface. The tool result tells the model whether the surface rendered, and what the catalog rejected.
+
+Small models make the same slips again and again. Gemma 4 E2B nests the props in a `"props"` object, leaves out `"version"`, the surface id or the `"root"` component, writes a typo into an optional prop (`"format": "number\""`), writes a component inside the `children` of another, or wraps one in `"component": {…}`. Asked for a whole layout, Gemma 4 E4B closes a bracket too early, so a section falls out of the root or becomes a message of its own, and uses components the catalog lacks (`Card`) and props a component lacks (`onClick` on a `Text`). `GenerativeUi` mends these before it draws: it adds what is missing (a missing root is the only top-level component, or a Column of them), moves the props onto the component, takes a nested or stray component into the list and a section nothing shows into the root, turns a missing component that holds others into a Column, flattens a list written inside `children`, keeps the first copy of a component written twice and drops a child id that names no component, and drops a prop the component lacks (`children` and `child` excepted), an action that calls a function the catalog lacks, or an optional prop whose plain value the catalog rejects. It reads `"componentId"` as the id, and only errors fail a call: A2UI's warnings do not stop a surface. It never drops a required prop, or a list or an object the component has, because those hold the model's data. A call that still does not suit the catalog fails, so `generativeUi.check` asks the model to fix it first, and names the components when the model used one the catalog lacks, as `SandboxedUiCheck` does for a generated page. Without the check, the model only learns of the failure in its next turn.
+
+The guide also gets what CopilotKit's guide leaves out: where props go, and the fields of object props (`Map.markers items: { label: string, lat: number, lng: number, … }`). With Open Generative UI on the same page, the model has two tools that show UI, and a small one may take either. `render_ui` comes first and names its components, and `generateSandboxedUi` is told that it is not for maps or charts: a chart is data for the `Chart` component, not a page that loads a chart library. Gemma 4 E2B writes chart pages all the same, so `generativeUi.sandboxCheck` sends a page that draws a chart or a map back to the model while the catalog has a `Chart` or a `Map`; the model then reads that nothing was shown, and to call `render_ui`. It finds such a page by its library (Chart.js, D3, Leaflet, …) or its names (`id="chart"`, `class="bar-chart"`).
+
+| Option       | Default     | Purpose                                                                                           |
+| ------------ | ----------- | ------------------------------------------------------------------------------------------------- |
+| `guide`      | `'context'` | where the model reads the A2UI guide: in the system prompt, or `'skill'`: in `generativeUi.skill` |
+| `maxThreads` | `100`       | threads whose surfaces stay in memory, for later `MESSAGES_SNAPSHOT`s                             |
+
+With `transport: "markdown"` on the provider, the model writes A2UI in a ` ```a2ui ` fence instead of calling `render_ui`.
+
+`GenerativeUi` needs `@copilotkit/shared`, `@standard_ui/a2ui` and `@standard_ui/ag-ui`: CopilotKit brings them, but with pnpm add them to the app at CopilotKit's versions.
+
+### 2. CopilotKit
+
+Give the provider the components. `Map` draws with MapLibre (`maplibre-gl` 5), `Chart` with Recharts (React) or Chart.js (Vue, Angular: `chart.js`). Without them a map shows a list of places and a chart a table.
+
+```tsx
+// React
+import { CopilotKitProvider } from '@copilotkit/react-core';
+import { standardUI } from '@copilotkit/react-core/generative-ui';
+import { loadMapLibre } from '@copilotkit/react-core/generative-ui/map';
+
+const generativeUI = {
+  ui: standardUI.omit(['Video', 'AudioPlayer']),
+  map: loadMapLibre,
+};
+
+<CopilotKitProvider
+  agents__unsafe_dev_only={agents}
+  generativeUI={generativeUI}
+/>;
+```
+
+```ts
+// Vue: main.ts registers the chart and map plugins; App.vue passes `generativeUI` with v-bind,
+// because Vue reads `generative-ui` as `generativeUi`.
+import { GenerativeUIChart } from '@copilotkit/vue/generative-ui/chart';
+import { GenerativeUIMap } from '@copilotkit/vue/generative-ui/map';
+
+createApp(App).use(GenerativeUIChart).use(GenerativeUIMap).mount('#root');
+```
+
+```ts
+// Angular, app.config.ts
+import {
+  provideGenerativeUI,
+  standardUI,
+} from '@copilotkit/angular/generative-ui';
+import { provideGenerativeUIChart } from '@copilotkit/angular/generative-ui/chart';
+import { provideGenerativeUIMap } from '@copilotkit/angular/generative-ui/map';
+import { provideStandardUi } from './standard-ui'; // see below
+
+providers: [
+  provideCopilotKit({ agents: { default: agent } }),
+  provideGenerativeUI({ ui: standardUI }),
+  provideGenerativeUIChart(),
+  provideGenerativeUIMap(),
+  provideStandardUi(),
+];
+```
+
+CopilotKit sends the surfaces as `standard-ui` activity messages, as its server runtime does. React and Vue draw them; CopilotKit Angular 2.0 RCs draw only the older `generative-ui-surface` messages. `provideStandardUi` adds what React and Vue have: a Standard UI session that reads the surfaces of every run, and the chat renderer for them. It is about 100 lines of app code, built on CopilotKit's own parts; copy it from [`apps/angular-copilotkit/src/app/standard-ui.ts`](https://github.com/Soverius-AI/browser-models/blob/main/apps/angular-copilotkit/src/app/standard-ui.ts) until CopilotKit Angular has it. In Angular, a value the user types into a surface stays in the page: the model sees what the user clicks, as a message, but not the form's data.
+
+### Small models
+
+The model reads a guide with every component of the catalog. For all of `standardUI` (about 70) that is some 36,000 characters, more than Gemini Nano's whole context. Give a small model a few: `standardUI.omit([...])` keeps the rest, and a `GenerativeUISurface` can allow only some by `components`. The examples give the model all of them, with a context of 32,768 tokens: the system prompt is then some 13,000 tokens. Gemma 4 E4B draws forms, tables and cards with them; name the parts you want ("a select for the country, a slider for the age"), since "all widgets" gets a few labelled boxes.
+
+With `guide: 'skill'` the guide is a [skill](./index.md#skills): `generativeUi.skill` gives `ToolCalling` a tool named `ui`, and the system prompt keeps one line that names the components and says to call `ui` first. The model reads the guide only before it shows UI, and every other turn has the room. The guide comes from the catalog of each run, so the skill always matches it, and a run without components has no `ui` tool. The guide ends with what to do next ("Now call render_ui…"), because a small model that has just read 9,000 characters may otherwise turn to another tool. A `render_ui` call that fails `generativeUi.check` also says to read `ui`: a small model often calls `render_ui` first and writes the messages as prose. Without `ToolCalling`, keep the default: the model would never see the guide.
+
+The examples keep the guide in the system prompt. As a skill it works in the first turn, but once the chat has a few turns, Gemma 4 E2B and E4B skip `ui` and answer in prose or ask for the data. With the guide in the system prompt, Gemma 4 E4B draws the map and the chart of the playground prompts after weather, an incident and a generated page in the same chat. The guide tells the model to fill in what the user leaves out (the coordinates of a place, sample numbers), but a prompt that names the places or the numbers works more often.
+
+The map's default style loads its tiles from [OpenFreeMap](https://openfreemap.org): a map is the one part of the chat that goes to the network. Set your own style with `theme` on `generativeUI`.
+
+Try it: [Playground](/playground?platform=react), "Show me a map of Vienna with Stephansdom, Schönbrunn Palace and the Prater" or "Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190". Examples: `apps/angular-copilotkit`, `apps/react-copilotkit`, `apps/vue-copilotkit`.
 
 ## Open Generative UI
 
@@ -97,7 +193,7 @@ provideCopilotKit({ agents: { default: agent }, openGenerativeUI: {} });
 
 ```tsx
 // React
-import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core/v2';
+import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core';
 
 export const App = () => (
   <CopilotKitProvider
@@ -140,9 +236,11 @@ The arguments of `generateSandboxedUi`, in this order:
 | `css`                 | `string`   | applied when complete                                                         |
 | `html`                | `string`   | live, while the model writes it; `<script src>` may load libraries from a CDN |
 | `jsFunctions`         | `string`   | helper functions, defined once the agent has checked the call                 |
-| `jsExpressions`       | `string[]` | run one by one after that, for example `initializeChart()`                    |
+| `jsExpressions`       | `string[]` | run one by one after that, for example `initializeCalculator()`               |
 
 The scripts wait for the checked call: a repaired call replaces what streamed, and the sandbox cannot take back a script it ran.
+
+CopilotKit measures the page once, when the html is complete, and fixes the frame at that height. `OpenGenerativeUi` adds CSS that lets the page scroll when a script makes it taller (a result shown on a click), and the design guidelines of the examples (`designSkill`) tell the model to show results in an element the html already has.
 
 The sandbox has no access to your page: no cookies, no storage, no same-origin requests.
 
@@ -167,8 +265,9 @@ An engine with [native tools](../engines/index.md#the-engines), such as LiteRT-L
 
 The model writes a whole page as tool arguments, so use the largest model you offer and give it room:
 
-- WebLLM defaults to 4096 tokens. Set `contextWindowSize: 16384` ([WebLLM](../engines/web-llm.md)).
+- WebLLM defaults to 4096 tokens. Set `contextWindowSize: 16384`, or `32768` with the whole standard catalog ([WebLLM](../engines/web-llm.md)).
 - Small models follow a short `designSkill` better than CopilotKit's long default. See `sandboxDesignSkill` in `libs/examples/shared/src/lib/sandbox-demos.ts`.
-- A [skill](./index.md#skills) can bring the code a library needs, so the model only writes a call with its data: `chart('bar', ['A', 'B'], [3, 5])`. See `exampleSkills` in `libs/examples/shared/src/lib/skills.ts`.
+- Draw maps and charts with the [A2UI components](#copilotkit-components-a2ui) instead: the model writes data, not code, and the page needs no library.
+- A [skill](./index.md#skills) can bring the code a library needs, so the model only writes a call with its data.
 
-Try it: [Playground](/playground?platform=angular), "Draw a chart with Chart.js" or "Build a tip calculator". Examples: `apps/angular-copilotkit`, `apps/react-copilotkit`, `apps/vue-copilotkit`.
+Try it: [Playground](/playground?platform=angular), "Build a tip calculator". Examples: `apps/angular-copilotkit`, `apps/react-copilotkit`, `apps/vue-copilotkit`.

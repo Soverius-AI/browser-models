@@ -3,7 +3,7 @@
      Changed: the name, description and parameters are the shared ones of every example. -->
 <script setup lang="ts">
 import { ref } from "vue";
-import { useFrontendTool } from "@copilotkit/vue/v2";
+import { useFrontendTool } from "@copilotkit/vue";
 import { DemoTools } from "@soverius-ai/example-shared";
 
 const todos = ref<string[]>([]);

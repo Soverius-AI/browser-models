@@ -12,3 +12,18 @@ allowBuilds:
   '@scarf/scarf': false
   # Funding message only.
   core-js: false
+minimumReleaseAgeExclude:
+  - '@copilotkit/angular@2.0.0-rc.76'
+  - '@copilotkit/core@2.0.0-rc.76'
+  - '@copilotkit/learning@2.0.0-rc.76'
+  - '@copilotkit/markdown@2.0.0-rc.76'
+  - '@copilotkit/mcp-apps-renderer@2.0.0-rc.76'
+  - '@copilotkit/react-core@2.0.0-rc.76'
+  - '@copilotkit/shared@2.0.0-rc.76'
+  - '@copilotkit/vue@2.0.0-rc.76'
+  - '@copilotkit/web-components@2.0.0-rc.76'
+  - '@copilotkit/web-inspector@2.0.0-rc.76'
+  - '@standard_ui/a2ui@0.6.0'
+  - '@standard_ui/ag-ui@0.6.0'
+  - '@standard_ui/client@0.6.0'
+  - '@standard_ui/core@0.6.0'

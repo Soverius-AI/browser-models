@@ -86,10 +86,16 @@ const examples: readonly Example[] = [
   {
     title: 'Open Generative UI',
     text: 'The model writes HTML, CSS and JavaScript. CopilotKit runs it in a sandboxed iframe (JetBrains websandbox).',
+    prompts: on(copilotKit, 'Build a tip calculator'),
+  },
+  {
+    title: 'A2UI components',
+    text: 'The model composes CopilotKit components with render_ui: a MapLibre map, a chart, a form.',
     prompts: on(
       copilotKit,
-      'Draw a chart with Chart.js',
-      'Build a tip calculator',
+      'Show me a map of Vienna with Stephansdom, Schönbrunn Palace and the Prater',
+      'Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190',
+      'Build a sign-up card with a title, a text field for the name, a select for the country, a checkbox for the newsletter, a slider for the age, a badge and a submit button',
     ),
   },
   {
@@ -121,9 +127,9 @@ const examples: readonly Example[] = [
     text: 'A tool the app registers. The agent calls it and the app runs it.',
     prompts: {
       angular: ['Change the background to light blue'],
-      react: ['Add a todo'],
-      vue: ['Add a todo'],
-      vanilla: ['Change the background'],
+      react: ['Add a todo: buy milk, high priority'],
+      vue: ['Add a todo: buy milk, high priority'],
+      vanilla: ['Change the background to light blue'],
     },
   },
 ];

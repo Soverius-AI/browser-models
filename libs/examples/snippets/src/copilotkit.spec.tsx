@@ -8,5 +8,12 @@ it('runs a frontend tool from the CopilotKit chat', async () => {
   fireEvent.keyDown(input, { key: 'Enter' });
 
   await waitFor(() => expect(document.body.style.background).toBe('lightblue'));
-  await screen.findByText(/The tool answered: The background is lightblue/);
+  // CopilotKit's markdown streams each word in its own element: match the paragraph's text.
+  await screen.findByText(
+    (_, element) =>
+      element?.tagName === 'P' &&
+      /The tool answered: The background is lightblue/.test(
+        element.textContent ?? '',
+      ),
+  );
 });

@@ -50,8 +50,13 @@ export class DemoTools {
   /** A card that grows while the model writes the call. */
   static readonly trip = {
     name: 'planTrip',
-    description: 'Show a trip plan for a city',
-    parameters: z.object({ city: z.string(), stops: z.array(z.string()) }),
+    // Without "pick the stops yourself", Gemma 4 asks the user which stops to include.
+    description:
+      'Show a trip plan for a city. Pick 3 to 5 well-known sights as the stops yourself; do not ask the user.',
+    parameters: z.object({
+      city: z.string(),
+      stops: z.array(z.string()).describe('The sights to visit, in order'),
+    }),
   };
 
   /** The background `change_background` asked for: a CSS gradient, or a color made into one. */

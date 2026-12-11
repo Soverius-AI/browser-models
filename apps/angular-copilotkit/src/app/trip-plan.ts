@@ -4,8 +4,7 @@ import {
   type AngularToolCall,
   type ToolRenderer,
 } from '@copilotkit/angular';
-import * as z from 'zod';
-import { streamingToolCall } from './streaming-tool-call';
+import { DemoTools } from '@soverius-ai/example-shared';
 
 type TripArgs = { city: string; stops: string[] };
 
@@ -13,7 +12,7 @@ type TripArgs = { city: string; stops: string[] };
 @Component({
   selector: 'app-trip-plan',
   template: `
-    @let call = streaming(toolCall());
+    @let call = toolCall();
     <div
       data-testid="trip"
       [attr.data-status]="call.status"
@@ -42,15 +41,12 @@ type TripArgs = { city: string; stops: string[] };
 })
 export class TripPlan implements ToolRenderer<TripArgs> {
   readonly toolCall = input.required<AngularToolCall<TripArgs>>();
-  protected readonly streaming = streamingToolCall;
 }
 
 /** Registers the `planTrip` tool. Call it in an injection context. */
 export function registerTripPlan(): void {
   registerFrontendTool({
-    name: 'planTrip',
-    description: 'Show a trip plan for a city',
-    parameters: z.object({ city: z.string(), stops: z.array(z.string()) }),
+    ...DemoTools.trip,
     component: TripPlan,
     handler: async ({ city, stops }) =>
       `Planned ${stops.length} stops in ${city}`,

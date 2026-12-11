@@ -11,10 +11,11 @@ import { demoEngine } from './demo-engine';
  */
 export function createExampleModels() {
   // WebLLM models default to 4096 tokens, LiteRT-LM models to their build value. Tool
-  // descriptions, a generated page or documentation from an MCP server need more.
+  // descriptions, a generated page or documentation from an MCP server need more, and the
+  // guide to all of CopilotKit's components alone is some 10,000 tokens.
   // `?context=4096` makes it small, to see compaction at work.
   const context = Number(new URLSearchParams(location.search).get('context'));
-  const bigContext = { contextWindowSize: context || 16384 };
+  const bigContext = { contextWindowSize: context || 32768 };
   return {
     nano: new PromptApiEngine(),
     qwenWebLlm: new WebLlmEngine('Qwen3-0.6B-q4f16_1-MLC', bigContext),
@@ -36,6 +37,10 @@ export function createExampleModels() {
       'hf://litert-community/gemma-4-E2B-it-litert-lm',
       bigContext,
     ),
+    gemmaE4bLiteRtLm: new LiteRtLmEngine(
+      'hf://litert-community/gemma-4-E4B-it-litert-lm',
+      bigContext,
+    ),
     demo: demoEngine(),
   };
 }
@@ -49,6 +54,7 @@ export const modelLabels: Readonly<Record<ModelId, string>> = {
   gemmaWebLlm: 'Gemma 4 E2B · WebLLM (WebGPU, ~3.4 GB GPU memory)',
   gemmaTransformers: 'Gemma 4 E4B · transformers.js (WebGPU, ~5 GB)',
   gemmaLiteRtLm: 'Gemma 4 E2B · LiteRT-LM (WebGPU, ~2.3 GB)',
+  gemmaE4bLiteRtLm: 'Gemma 4 E4B · LiteRT-LM (WebGPU, ~3.3 GB)',
   demo: 'Demo · scripted, no model',
 };
 

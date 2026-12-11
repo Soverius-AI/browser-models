@@ -1,4 +1,6 @@
-import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core/v2';
+import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core';
+import { standardUI } from '@copilotkit/react-core/generative-ui';
+import { loadMapLibre } from '@copilotkit/react-core/generative-ui/map';
 import { useDevtools, useModelStore } from '@soverius-ai/browser-models-react';
 import {
   devtoolsFromUrl,
@@ -20,6 +22,9 @@ import { TripPlan } from './trip-plan';
 const agents = { default: agent };
 const openGenerativeUI = { designSkill: sandboxDesignSkill };
 const activityRenderers = [modelActivityRenderer];
+// Generative UI: the model draws all of CopilotKit's standard components. MapLibre loads in its
+// own chunk the first time a map shows.
+const generativeUI = { ui: standardUI, map: loadMapLibre };
 
 export function App() {
   const state = useModelStore(models);
@@ -33,6 +38,7 @@ export function App() {
       agents__unsafe_dev_only={agents}
       // Registers the `generateSandboxedUi` tool and the sandbox renderer (JetBrains websandbox).
       openGenerativeUI={openGenerativeUI}
+      generativeUI={generativeUI}
       renderActivityMessages={activityRenderers}
     >
       <main className="flex h-full flex-col" style={{ background }}>

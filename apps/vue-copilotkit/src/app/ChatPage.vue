@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CopilotChat } from '@copilotkit/vue/v2';
+import { CopilotChat } from '@copilotkit/vue';
 import { useDevtools, useModelStore } from '@soverius-ai/browser-models-vue';
 import {
   devtoolsFromUrl,

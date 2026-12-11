@@ -4,7 +4,7 @@
      because the docs component does not match CopilotKit 1.91's typings. -->
 <script setup lang="ts">
 import type { Component } from "vue";
-import { useFrontendTool } from "@copilotkit/vue/v2";
+import { useFrontendTool } from "@copilotkit/vue";
 import { DemoTools } from "@soverius-ai/example-shared";
 import WeatherToolView from "./WeatherToolView.vue";
 
