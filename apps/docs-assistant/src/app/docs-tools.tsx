@@ -2,7 +2,7 @@ import {
   useAgentContext,
   useFrontendTool,
   useRenderTool,
-} from '@copilotkit/react-core/v2';
+} from '@copilotkit/react-core';
 import { z } from 'zod';
 import { instructions } from './agent';
 import type { DocsHit } from './docs-index';

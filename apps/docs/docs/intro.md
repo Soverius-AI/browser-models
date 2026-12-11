@@ -173,8 +173,7 @@ import {
   CopilotChat,
   CopilotKitProvider,
   useFrontendTool,
-} from '@copilotkit/react-core/v2';
-import '@copilotkit/react-core/v2/styles.css';
+} from '@copilotkit/react-core';
 import { PromptApiEngine } from '@soverius-ai/browser-models/prompt-api';
 import { BrowserModelsAgent } from '@soverius-ai/browser-models-agui';
 import { ToolCalling } from '@soverius-ai/browser-models-tools';

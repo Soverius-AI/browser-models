@@ -1,4 +1,4 @@
-import { ToolCallStatus, useFrontendTool } from '@copilotkit/react-core/v2';
+import { ToolCallStatus, useFrontendTool } from '@copilotkit/react-core';
 import { DemoTools } from '@soverius-ai/example-shared';
 
 /**

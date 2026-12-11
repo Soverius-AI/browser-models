@@ -20,7 +20,7 @@ pnpm add @ag-ui/client zod   # only without CopilotKit
 
 - Without zod, `@ag-ui/core` fails the build: `"z" is not exported by … zod/v4`.
 - An `rxjs` of your own can be a second copy next to the one `@ag-ui/client` pins.
-- Since 1.0.5 `@ag-ui/client` takes zod as a peer, so pnpm installs it once per zod version. CopilotKit 1.91 brings zod 3: an app with zod 4 gets two copies, and in Vue and Angular TypeScript then rejects the agent. Make zod a dependency of AG-UI again with a `readPackage` hook, as `.pnpmfile.cjs` of this repository does, or use CopilotKit's zod version in the app.
+- Since 1.0.5 `@ag-ui/client` takes zod as a peer, so pnpm installs it once per zod version. CopilotKit 2.0 uses zod 4; an app with another zod major gets two copies, and in Vue and Angular TypeScript then rejects the agent. Use CopilotKit's zod major in the app, or make zod a dependency of AG-UI again with a `readPackage` hook, as `.pnpmfile.cjs` of this repository does.
 
 The agent has to use the same `@ag-ui/client` as the client, or TypeScript rejects it as an `AbstractAgent`. pnpm and npm install peers by themselves; pnpm reuses CopilotKit's copy, npm installs the newest 1.x next to CopilotKit's. With npm, install the version CopilotKit pins:
 
@@ -88,7 +88,7 @@ Without `tools` the agent only chats: one model call per run, the client's tools
 ## With CopilotKit
 
 ```tsx
-import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core/v2';
+import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core';
 
 export const App = () => (
   <CopilotKitProvider agents__unsafe_dev_only={{ default: agent }}>

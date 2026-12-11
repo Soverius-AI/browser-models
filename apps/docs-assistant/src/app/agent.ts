@@ -1,4 +1,5 @@
 import { ModelStore } from '@soverius-ai/browser-models';
+import { LiteRtLmEngine } from '@soverius-ai/browser-models/litert-lm';
 import { PromptApiEngine } from '@soverius-ai/browser-models/prompt-api';
 import { WebLlmEngine } from '@soverius-ai/browser-models/web-llm';
 import { BrowserModelsAgent } from '@soverius-ai/browser-models-agui';
@@ -27,12 +28,28 @@ const engines = {
     contextWindowSize: 16384,
     sampling: 'predictable',
   }),
+  gemmaLiteRtLm: new LiteRtLmEngine(
+    'hf://litert-community/gemma-4-E2B-it-litert-lm',
+    {
+      contextWindowSize: 16384,
+      sampling: 'predictable',
+    },
+  ),
+  gemmaE4bLiteRtLm: new LiteRtLmEngine(
+    'hf://litert-community/gemma-4-E4B-it-litert-lm',
+    {
+      contextWindowSize: 16384,
+      sampling: 'predictable',
+    },
+  ),
   demo: demoEngine(),
 };
 
 export const labels: Readonly<Record<keyof typeof engines, string>> = {
   nano: 'Gemini Nano · Prompt API (built into Chrome)',
   gemma: 'Gemma 4 E2B · WebLLM (WebGPU, ~3.4 GB GPU memory)',
+  gemmaLiteRtLm: 'Gemma 4 E2B · LiteRT-LM (WebGPU, ~2.3 GB)',
+  gemmaE4bLiteRtLm: 'Gemma 4 E4B · LiteRT-LM (WebGPU, ~3.3 GB)',
   demo: 'Demo · scripted, no model',
 };
 

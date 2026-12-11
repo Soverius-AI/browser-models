@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useFrontendTool } from '@copilotkit/vue/v2';
+import { useFrontendTool } from '@copilotkit/vue';
 import { DemoTools } from '@soverius-ai/example-shared';
 import type { Component } from 'vue';
 import IncidentCard from './IncidentCard.vue';

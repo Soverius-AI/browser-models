@@ -1,4 +1,4 @@
-import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core/v2';
+import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core';
 import { useDevtools, useModelStore } from '@soverius-ai/browser-models-react';
 import { devtoolsFromUrl, statusBadge } from '@soverius-ai/example-shared';
 import { useEffect } from 'react';

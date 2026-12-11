@@ -1,5 +1,6 @@
 /**
- * `@soverius-ai/browser-models-tools/copilotkit`: CopilotKit's Open Generative UI for an agent in the page.
+ * `@soverius-ai/browser-models-tools/copilotkit`: CopilotKit's generative UI for an agent in the page:
+ * the A2UI components (`GenerativeUi`) and Open Generative UI (`OpenGenerativeUi`).
  *
  * @module copilotkit
  */
@@ -14,11 +15,23 @@ import { concat, concatMap, delay, of, type ObservableInput } from 'rxjs';
 import { asArray, asObject, asString } from './lib/json.ts';
 import { closeJson } from './lib/partial-json.ts';
 
+import { SANDBOXED_UI_TOOL } from './lib/generative-ui.ts';
+
+export { GenerativeUi, type GenerativeUiOptions } from './lib/generative-ui.ts';
+export { GenerativeUiSkill } from './lib/generative-ui-skill.ts';
 export { SandboxedUiCheck } from './lib/sandboxed-ui-check.ts';
 
 /** The tool CopilotKit registers when `openGenerativeUI` is set, and the activity it renders. */
-const TOOL_NAME = 'generateSandboxedUi';
+const TOOL_NAME = SANDBOXED_UI_TOOL;
 const ACTIVITY_TYPE = 'open-generative-ui';
+/**
+ * The heights the sandbox may start at. CopilotKit keeps the iframe at the model's
+ * `initialHeight` until the page is done, and for good when the call never ends; a page with a
+ * `100vh` element even measures that tall. A small model writes any number there: Gemma 4 E2B
+ * once wrote one that made the iframe 4.8 million pixels tall.
+ */
+const MIN_INITIAL_HEIGHT = 40;
+const MAX_INITIAL_HEIGHT = 800;
 /** How much more HTML is worth an update while the call streams. */
 const HTML_STEP = 400;
 /**
@@ -43,13 +56,27 @@ function correctedCalls(
     });
 }
 
+/**
+ * Lets the page scroll when it grows past its frame. CopilotKit sizes the frame once, when the
+ * page is written, and hides its scrollbars: what the page shows later, such as the result of a
+ * calculator, would be cut off. Its rule is `html, body { overflow: hidden !important }`; these
+ * selectors weigh more.
+ */
+const SCROLL_WHEN_TALLER =
+  ':root:root, body:not(:root) { overflow: auto !important; }';
+
 /** What the model has written of the tool's arguments so far. A wrong type counts as not written. */
 function sandboxArguments(written: Record<string, unknown>) {
   const { initialHeight } = written;
   const expressions = asArray(written['jsExpressions']);
   return {
     initialHeight:
-      typeof initialHeight === 'number' ? initialHeight : undefined,
+      typeof initialHeight === 'number' && Number.isFinite(initialHeight)
+        ? Math.min(
+            Math.max(Math.round(initialHeight), MIN_INITIAL_HEIGHT),
+            MAX_INITIAL_HEIGHT,
+          )
+        : undefined,
     css: asString(written['css']),
     html: asString(written['html']),
     jsFunctions: asString(written['jsFunctions']),
@@ -243,7 +270,10 @@ class SandboxCall {
       content: {
         initialHeight: args.initialHeight,
         generating,
-        ...(finished('css') && { css: args.css, cssComplete: true }),
+        ...(finished('css') && {
+          css: `${args.css ?? ''}\n${SCROLL_WHEN_TALLER}`,
+          cssComplete: true,
+        }),
         ...(this.#html.length > 0 && { html: [...this.#html] }),
         ...(finished('html') && { htmlComplete: true }),
         ...(scripts &&

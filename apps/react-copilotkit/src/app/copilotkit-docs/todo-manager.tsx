@@ -2,7 +2,7 @@
 // https://docs.copilotkit.ai/reference/hooks/useFrontendTool
 // Changed: the name, description and parameters are the shared ones of every example.
 import { useState } from "react";
-import { useFrontendTool } from "@copilotkit/react-core/v2";
+import { useFrontendTool } from "@copilotkit/react-core";
 import { DemoTools } from "@soverius-ai/example-shared";
 
 export function TodoManager() {

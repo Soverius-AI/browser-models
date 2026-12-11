@@ -1,6 +1,7 @@
 export { Context7Tools } from './lib/context7';
 export { demoEngine } from './lib/demo-engine';
 export { DemoTools, type DemoToolArgs } from './lib/demo-tools';
+export { incidentBars, incidentLook, type IncidentLook } from './lib/incident';
 export { devtoolsFromUrl } from './lib/devtools';
 export {
   createExampleModels,
@@ -20,5 +21,4 @@ export {
 } from './lib/model-activity';
 export { registerPageTools } from './lib/page-tools';
 export { sandboxDesignSkill } from './lib/sandbox-demos';
-export { exampleSkills } from './lib/skills';
 export { currentTime } from './lib/tools';

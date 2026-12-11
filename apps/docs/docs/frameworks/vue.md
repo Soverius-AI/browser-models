@@ -31,7 +31,7 @@ export const models = new ModelStore(agent); // module level, not in a component
 ```vue
 <!-- App.vue -->
 <script setup lang="ts">
-import { CopilotKitProvider } from '@copilotkit/vue/v2';
+import { CopilotKitProvider } from '@copilotkit/vue';
 import { agent } from './agent';
 import ChatPage from './ChatPage.vue';
 
@@ -52,7 +52,7 @@ const agents = { default: agent };
 ```vue
 <!-- ChatPage.vue -->
 <script setup lang="ts">
-import { CopilotChat } from '@copilotkit/vue/v2';
+import { CopilotChat } from '@copilotkit/vue';
 import { useModelStore } from '@soverius-ai/browser-models-vue';
 import { models } from './agent';
 
@@ -88,10 +88,7 @@ See [Devtools](../agent/devtools.md).
 ```vue
 <!-- App.vue -->
 <script setup lang="ts">
-import {
-  CopilotKitProvider,
-  type VueActivityMessageRenderer,
-} from '@copilotkit/vue/v2';
+import { CopilotKitProvider } from '@copilotkit/vue';
 import { MODEL_ACTIVITY } from '@soverius-ai/browser-models-agui';
 import type { Component } from 'vue';
 import { agent } from './agent';
@@ -103,9 +100,7 @@ const agents = { default: agent };
 const activityRenderers = [
   {
     activityType: MODEL_ACTIVITY,
-    // CopilotKit Vue 1.91 types `content` with its own zod 3 copy; a zod 4 schema works.
-    content:
-      modelActivity as unknown as VueActivityMessageRenderer<unknown>['content'],
+    content: modelActivity,
     render: ModelActivity as Component,
   },
 ];
@@ -152,7 +147,7 @@ defineProps<{
 
 ```ts
 // in <script setup> of a component inside CopilotKitProvider
-import { useFrontendTool } from '@copilotkit/vue/v2';
+import { useFrontendTool } from '@copilotkit/vue';
 import type { Component } from 'vue';
 import * as z from 'zod';
 import TripPlanCard from './TripPlanCard.vue';

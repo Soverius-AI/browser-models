@@ -32,17 +32,22 @@ export class Skills implements LocalToolSource {
   readonly #tools: readonly LocalTool[];
 
   constructor(skills: readonly Skill[]) {
-    this.#tools = skills.map((skill): LocalTool<Record<string, never>> => ({
-      name: skill.name,
-      description: `${skill.description} Returns the instructions: call it first, then follow them.`,
-      parameters: { type: 'object', properties: {} },
-      execute: async () => skill.instructions,
-      ...(skill.prepare ? { prepare: skill.prepare } : {}),
-    }));
+    this.#tools = skills.map(skillTool);
   }
 
   /** A tool per skill. */
   async tools(): Promise<readonly LocalTool[]> {
     return this.#tools;
   }
+}
+
+/** The tool of a skill: no arguments, and its instructions as the result. */
+export function skillTool(skill: Skill): LocalTool<Record<string, never>> {
+  return {
+    name: skill.name,
+    description: `${skill.description} Returns the instructions: call it first, then follow them.`,
+    parameters: { type: 'object', properties: {} },
+    execute: async () => skill.instructions,
+    ...(skill.prepare ? { prepare: skill.prepare } : {}),
+  };
 }

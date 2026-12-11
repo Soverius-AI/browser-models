@@ -5,7 +5,6 @@ import {
   type AngularToolCall,
   type ToolRenderer,
 } from "@copilotkit/angular";
-import { streamingToolCall } from "../streaming-tool-call";
 
 type WeatherArgs = { city: string };
 
@@ -13,7 +12,7 @@ type WeatherArgs = { city: string };
   selector: "app-weather-card",
   // Not in the docs: the classes. The docs' card is unstyled.
   template: `
-    @let call = streaming(toolCall());
+    @let call = toolCall();
     @if (call.status === "complete") {
       <article class="card card-border my-2 max-w-xs bg-base-100 shadow-sm">
         <div class="card-body flex-row items-center gap-4 p-4">
@@ -33,6 +32,4 @@ type WeatherArgs = { city: string };
 })
 export class WeatherCardComponent implements ToolRenderer<WeatherArgs> {
   readonly toolCall = input.required<AngularToolCall<WeatherArgs>>();
-  // Not in the docs: see streaming-tool-call.ts. The docs use `toolCall()` directly.
-  protected readonly streaming = streamingToolCall;
 }

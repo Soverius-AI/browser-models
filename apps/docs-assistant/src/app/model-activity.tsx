@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { ReactActivityMessageRenderer } from '@copilotkit/react-core/v2';
+import type { ReactActivityMessageRenderer } from '@copilotkit/react-core';
 import { MODEL_ACTIVITY } from '@soverius-ai/browser-models-agui';
 import {
   modelActivitySchema,

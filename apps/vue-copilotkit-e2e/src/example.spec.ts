@@ -109,6 +109,20 @@ test('open generative UI: runs the page the model wrote in a sandboxed iframe', 
   await expect(page.getByText('The tool answered: UI generated')).toBeVisible();
 });
 
+test('generative UI (A2UI): the model draws a map and a chart with CopilotKit components', async ({
+  page,
+}) => {
+  await send(page, 'Show me a map of Vienna');
+  // MapLibre draws the map; each marker is a button named after its place.
+  await expect(
+    page.getByRole('button', { name: /Schönbrunn Palace/ }).first(),
+  ).toBeVisible();
+  await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible();
+
+  await send(page, 'Show the sales numbers');
+  await expect(page.getByText('Sales by quarter')).toBeVisible();
+});
+
 test('shows which models are on this device', async ({ page }) => {
   await page.getByText('Models on this device').click();
   await expect(page.locator('tr[data-model="demo"]')).toContainText('Ready');

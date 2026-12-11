@@ -75,6 +75,7 @@ interface Activity {
   readonly messageId: string;
   readonly activityType: string;
   readonly content: {
+    readonly initialHeight?: number;
     readonly generating: boolean;
     readonly css?: string;
     readonly cssComplete?: boolean;
@@ -107,7 +108,8 @@ describe('OpenGenerativeUi', () => {
     expect(all.at(-1)?.content).toEqual({
       initialHeight: 200,
       generating: false,
-      css: page.css,
+      // The page's CSS, and a rule that lets it scroll when it grows past its frame later.
+      css: `${page.css}\n:root:root, body:not(:root) { overflow: auto !important; }`,
       cssComplete: true,
       html: expect.any(Array),
       htmlComplete: true,
@@ -118,6 +120,27 @@ describe('OpenGenerativeUi', () => {
     });
     expect(all.at(-1)?.content.html?.join('')).toBe(page.html);
   });
+
+  it.each([
+    [4_839_845, 800],
+    [0, 40],
+    [320.6, 321],
+  ])(
+    'keeps the initial height %s of the sandbox in bounds: %s',
+    async (written, shown) => {
+      const all = activities(
+        await run(
+          toolCall(
+            'generateSandboxedUi',
+            { ...page, initialHeight: written },
+            12,
+          ),
+        ),
+      );
+
+      expect(all.at(-1)?.content.initialHeight).toBe(shown);
+    },
+  );
 
   it('reports the HTML piece by piece while the model writes it', async () => {
     const long = { ...page, html: '<p>A row of the page.</p>'.repeat(80) };
@@ -247,7 +270,7 @@ describe('OpenGenerativeUi', () => {
     const last = activities(events).at(-1)?.content;
     expect(last).toMatchObject({
       generating: false,
-      css: 'h1 { color: blue; }',
+      css: expect.stringMatching(/^h1 \{ color: blue; \}\n/),
       jsExpressions: page.jsExpressions,
     });
     expect(last?.html?.join('')).toBe(page.html);

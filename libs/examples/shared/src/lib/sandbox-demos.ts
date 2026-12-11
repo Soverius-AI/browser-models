@@ -42,68 +42,15 @@ function initializeCalculator() {
 };
 
 /**
- * "Draw a chart with Chart.js": loads Chart.js from a CDN inside the sandbox, draws a bar chart
- * of sample data, and a button switches it to a line chart.
- */
-export const barChart: SandboxDemo = {
-  initialHeight: 380,
-  placeholderMessages: ['Loading Chart.js…', 'Drawing the chart…'],
-  css: `body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; color: #04131d; }
-.card { border: 1px solid #d4dce2; border-radius: 8px; padding: 16px; max-width: 560px; }
-.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-h2 { margin: 0; font-size: 18px; }
-button { padding: 6px 10px; border: 1px solid #004871; border-radius: 6px; background: #fff; color: #004871; font-size: 13px; cursor: pointer; }
-p { margin: 8px 0 0; font-size: 12px; color: #5b6b76; }`,
-  html: `<head><script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script></head>
-<div class="card">
-  <div class="head">
-    <h2>Visitors per day</h2>
-    <button id="toggle" type="button">Show as line</button>
-  </div>
-  <canvas id="chart" height="140"></canvas>
-  <p id="status">Sample data, drawn with Chart.js inside the sandbox.</p>
-</div>`,
-  jsFunctions: `let chart;
-let type = 'bar';
-function chartLoaded() {
-  return new Promise((resolve) => {
-    const check = () => (window.Chart ? resolve() : setTimeout(check, 50));
-    check();
-  });
-}
-function draw() {
-  if (chart) chart.destroy();
-  chart = new Chart(document.getElementById('chart'), {
-    type,
-    data: {
-      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-      datasets: [{ label: 'Visitors', data: [120, 190, 150, 220, 260, 180, 90], backgroundColor: '#0071a9', borderColor: '#dd6300' }],
-    },
-    options: { animation: false, plugins: { legend: { display: false } } },
-  });
-  document.getElementById('status').dataset.chart = type;
-}
-function initializeChart() {
-  document.getElementById('toggle').addEventListener('click', () => {
-    type = type === 'bar' ? 'line' : 'bar';
-    document.getElementById('toggle').textContent = type === 'bar' ? 'Show as line' : 'Show as bars';
-    draw();
-  });
-  return chartLoaded().then(draw);
-}`,
-  jsExpressions: ['initializeChart()'],
-};
-
-/**
  * Design guidelines for the model, for CopilotKit's `openGenerativeUI.designSkill`. CopilotKit's
  * own are written for large models; these are short and concrete, so that a small model in the
- * browser has rules to follow. How to use a library is in a skill (`exampleSkills`), read only
- * when needed.
+ * browser has rules to follow.
  */
 export const sandboxDesignSkill = `Rules for generateSandboxedUi. Keep the page small.
-- Use it only when the user asks you to build a page, an app or a chart. Never for what another tool already shows, such as the weather.
+- Use it only when the user asks you to build a page or an app. Never for a map or a chart: render_ui draws those. Never for what another tool already shows, such as the weather.
 - css: a few plain rules.
 - html: plain HTML, single quotes for attributes.
 - jsFunctions: define EVERY function you call. Never leave it empty when jsExpressions calls a function.
 - jsExpressions: only calls of functions from jsFunctions, for example ["draw()"].
+- Show results in an element the html already has, for example <p id='result'></p>: the frame keeps the height of the first page.
 - Invent sensible sample data when the user gives none. Do not ask for data.`;
