@@ -17,7 +17,7 @@ const agent = new BrowserModelsAgent({
 const thinking = document.body.appendChild(document.createElement('details'));
 const answer = document.body.appendChild(document.createElement('p'));
 
-agent.addMessage({ id: crypto.randomUUID(), role: 'user', content: 'Hello' });
+agent.addMessage({ role: 'user', content: 'Hello' });
 await agent.runAgent(
   {},
   {
