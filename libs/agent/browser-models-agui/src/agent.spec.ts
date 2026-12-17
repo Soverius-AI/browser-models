@@ -48,6 +48,30 @@ describe('BrowserModelsAgent', () => {
     defaultModel: 'nano',
   });
 
+  it('generates distinct IDs for messages added without one', () => {
+    const chat = agent.clone();
+    chat.addMessage({ role: 'user', content: 'Hello' });
+    chat.addMessage({ role: 'user', content: 'Hello' });
+
+    const [first, second] = chat.messages;
+    expect(first?.id).toBeTruthy();
+    expect(second?.id).toBeTruthy();
+    expect(first?.id).not.toBe(second?.id);
+  });
+
+  it('preserves the ID and fields of a message that already has an ID', () => {
+    const chat = agent.clone();
+    const message = {
+      id: 'my-tool-result',
+      role: 'tool' as const,
+      toolCallId: 'my-tool-call',
+      content: '42',
+    };
+    chat.addMessage(message);
+
+    expect(chat.messages.at(-1)).toEqual(message);
+  });
+
   it('uses the default model', async () => {
     const events = await firstValueFrom(agent.run(runInput()).pipe(toArray()));
     expect(await textOf(events)).toBe('from nano');

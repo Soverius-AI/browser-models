@@ -3,13 +3,17 @@ import {
   type BaseEvent,
   type RunAgentInput,
 } from '@ag-ui/client';
-import { EventType, type Event as AgUiEvent } from '@ag-ui/core';
+import { EventType, type Event as AgUiEvent, type Message } from '@ag-ui/core';
 import { Models, type Engine } from '@soverius-ai/browser-models';
 import { Observable } from 'rxjs';
 import type { Compaction } from './lib/compaction.ts';
 import { AgentRun } from './lib/run.ts';
 import { SummaryCompaction } from './lib/summary-compaction.ts';
 import type { Tools } from './lib/tools.ts';
+
+type MessageWithOptionalId<T extends Message> = T extends Message
+  ? Omit<T, 'id'> & { id?: T['id'] }
+  : never;
 
 /** Options of `BrowserModelsAgent`. */
 export interface BrowserModelsAgentOptions<
@@ -68,6 +72,11 @@ export class BrowserModelsAgent<
       options.compaction === false
         ? undefined
         : (options.compaction ?? new SummaryCompaction());
+  }
+
+  /** Adds a message, generating its ID when the caller leaves it out. */
+  override addMessage(message: MessageWithOptionalId<Message>): void {
+    super.addMessage({ ...message, id: message.id ?? crypto.randomUUID() });
   }
 
   /** The model runs use unless a run picks one. Starts as `defaultModel`. */
