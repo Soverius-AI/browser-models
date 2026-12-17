@@ -1,9 +1,7 @@
 import {
-  EngineKind,
   SAMPLING_TEMPERATURE,
   type Availability,
   type ChatMessage,
-  type Engine,
   type EnginePart,
   type GenerateRequest,
   type LoadOptions,
@@ -21,7 +19,7 @@ import type {
   TextStreamer,
 } from '@huggingface/transformers';
 
-export interface TransformersJsOptions extends ModelSettings {
+export interface TransformersJsRuntimeOptions extends ModelSettings {
   /**
    * How the model is loaded.
    * - `text-generation` (default): text-only models, for example "onnx-community/Qwen3-0.6B-ONNX".
@@ -59,7 +57,7 @@ export interface TransformersJsOptions extends ModelSettings {
   readonly storage?: 'cache-api' | 'opfs';
 }
 
-type Dtype = NonNullable<TransformersJsOptions['dtype']>;
+type Dtype = NonNullable<TransformersJsRuntimeOptions['dtype']>;
 type TransformersLibrary = typeof import('@huggingface/transformers');
 
 /** What the engine needs from a loaded model, whichever way it was loaded. */
@@ -81,11 +79,7 @@ interface Runner {
  * transformers.js (Cache API). The library is loaded on first use, so it is not part of
  * your initial bundle.
  */
-export class TransformersJsEngine implements Engine {
-  readonly id: string;
-  readonly kind = EngineKind.TransformersJs;
-  readonly supportsConstraint = false;
-  readonly contextWindowSize: number | undefined;
+export class TransformersJsRuntime {
   readonly #modelId: string;
   readonly #task: 'text-generation' | 'image-text-to-text';
   readonly #device: 'webgpu' | 'wasm';
@@ -99,9 +93,7 @@ export class TransformersJsEngine implements Engine {
   #deleting = false;
   #library: Promise<TransformersLibrary> | undefined;
 
-  constructor(modelId: string, options: TransformersJsOptions = {}) {
-    this.id = `transformers:${modelId}`;
-    this.contextWindowSize = options.contextWindowSize;
+  constructor(modelId: string, options: TransformersJsRuntimeOptions = {}) {
     this.#modelId = modelId;
     this.#task = options.task ?? 'text-generation';
     this.#device = options.device ?? 'webgpu';

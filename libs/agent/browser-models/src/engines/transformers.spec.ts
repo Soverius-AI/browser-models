@@ -1,6 +1,8 @@
 import { collect, describeEngineContract } from '../testing/engine-contract.ts';
 import { FakeModel } from '../testing/fake-model.ts';
-import { TransformersJsEngine } from './transformers.ts';
+import { fakeWorker } from '../testing/fake-worker.ts';
+import { serveTransformers } from './transformers-worker.ts';
+import { TransformersJsEngine } from '../transformers.ts';
 
 const model = new FakeModel();
 const loaded: { modelId: string; device: string; dtype: string }[] = [];
@@ -238,6 +240,157 @@ describe('TransformersJsEngine', () => {
     expect(cleared).toEqual(['text-generation:a/model']);
     expect(model.downloaded).toBe(false);
     expect(model.live).toBe(0);
+    expect(await engine.availability()).toBe('downloadable');
+  });
+});
+
+describe('TransformersJsEngine in a Web Worker', () => {
+  const terminate = vi.fn();
+  const Worker = fakeWorker(serveTransformers, terminate);
+  let engine: TransformersJsEngine;
+
+  beforeEach(() => {
+    model.reset();
+    loaded.length = 0;
+    cleared.length = 0;
+    runs.length = 0;
+    Worker.started.length = 0;
+    terminate.mockClear();
+    vi.stubGlobal('Worker', Worker);
+    engine = new TransformersJsEngine('a/model', {
+      worker: true,
+      device: 'wasm',
+      native: { top_k: 40 },
+    });
+  });
+
+  afterEach(async () => {
+    await engine.unload();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the default on the main thread', async () => {
+    model.downloaded = true;
+    const local = new TransformersJsEngine('a/model');
+    try {
+      await local.load();
+      expect(Worker.started).toHaveLength(0);
+    } finally {
+      await local.unload();
+    }
+  });
+
+  it('loads lazily, reports progress, and streams text and usage', async () => {
+    expect(Worker.started).toHaveLength(0);
+    expect(await engine.availability()).toBe('downloadable');
+    const onProgress = vi.fn();
+    const loading = engine.load({ onProgress });
+    await vi.waitFor(() => expect(model.pending).toBe(1));
+    expect(await engine.availability()).toBe('downloading');
+
+    model.progress(0.5);
+    model.finishLoad();
+    await loading;
+    expect(Worker.started).toEqual([
+      {
+        url: expect.stringContaining('transformers-default.worker.js'),
+        options: { type: 'module' },
+      },
+    ]);
+    expect(onProgress).toHaveBeenCalledWith(0.5);
+    expect(loaded).toEqual([
+      { modelId: 'a/model', device: 'wasm', dtype: 'q4' },
+    ]);
+    expect(await engine.availability()).toBe('available');
+
+    const parts = [];
+    for await (const part of engine.generate({ messages })) parts.push(part);
+    expect(parts).toEqual([
+      { type: 'text', text: 'Hel' },
+      { type: 'text', text: 'lo' },
+      {
+        type: 'finish',
+        reason: 'stop',
+        usage: { totalTokens: 5, promptTokens: 3, outputTokens: 2 },
+      },
+    ]);
+    expect(runs[0]).toMatchObject({ top_k: 40 });
+  });
+
+  it('aborts a sole load, releases the worker and starts a fresh one on retry', async () => {
+    const controller = new AbortController();
+    const loading = engine.load({ signal: controller.signal });
+    await vi.waitFor(() => expect(model.pending).toBe(1));
+
+    const rejected = expect(loading).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    controller.abort();
+    await rejected;
+    expect(terminate).toHaveBeenCalledTimes(1);
+
+    // In the fake worker the original download can still finish, but its model is disposed.
+    model.finishLoad();
+    await vi.waitFor(() => expect(model.live).toBe(0));
+    await engine.load();
+    expect(Worker.started).toHaveLength(2);
+  });
+
+  it('lets a second caller finish the shared load when the first cancels', async () => {
+    const controller = new AbortController();
+    const first = engine.load({ signal: controller.signal });
+    const onProgress = vi.fn();
+    const second = engine.load({ onProgress });
+    await vi.waitFor(() => expect(model.pending).toBe(1));
+    const rejected = expect(first).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    controller.abort();
+    await rejected;
+    expect(terminate).not.toHaveBeenCalled();
+    model.finishLoad();
+    await second;
+    expect(loaded).toHaveLength(1);
+  });
+
+  it.each(['abort', 'return'] as const)(
+    'stops an active generation on %s',
+    async (action) => {
+      model.downloaded = true;
+      const controller = new AbortController();
+      const parts = engine.generate({ messages, signal: controller.signal });
+      expect(await parts.next()).toMatchObject({
+        value: { type: 'text', text: 'Hel' },
+      });
+
+      if (action === 'abort') {
+        controller.abort();
+        await expect(parts.next()).rejects.toMatchObject({
+          name: 'AbortError',
+        });
+      } else {
+        await parts.return(undefined);
+      }
+      await vi.waitFor(() => expect(model.stopped).toBe(true));
+    },
+  );
+
+  it('rejects pending work when unloaded and clears the cache on delete', async () => {
+    const loading = engine.load();
+    await vi.waitFor(() => expect(model.pending).toBe(1));
+
+    const rejected = expect(loading).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    await engine.unload();
+    await rejected;
+    expect(terminate).toHaveBeenCalledTimes(1);
+    model.finishLoad();
+    await vi.waitFor(() => expect(model.live).toBe(0));
+
+    await engine.load();
+    await engine.delete();
+    expect(cleared).toEqual(['text-generation:a/model']);
     expect(await engine.availability()).toBe('downloadable');
   });
 });
