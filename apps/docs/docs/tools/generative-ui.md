@@ -53,6 +53,7 @@ CopilotKit 2.0's generative UI: the model calls `render_ui` with A2UI (Agent-to-
 ### 1. Agent
 
 ```ts
+import { ToolCalling } from '@soverius-ai/browser-models-tools';
 import { GenerativeUi } from '@soverius-ai/browser-models-tools/copilotkit';
 
 const generativeUi = new GenerativeUi();
@@ -84,19 +85,24 @@ Give the provider the components. `Map` draws with MapLibre (`maplibre-gl` 5), `
 
 ```tsx
 // React
-import { CopilotKitProvider } from '@copilotkit/react-core';
+import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core';
 import { standardUI } from '@copilotkit/react-core/generative-ui';
 import { loadMapLibre } from '@copilotkit/react-core/generative-ui/map';
 
+const agents = { default: agent };
 const generativeUI = {
   ui: standardUI.omit(['Video', 'AudioPlayer']),
   map: loadMapLibre,
 };
 
-<CopilotKitProvider
-  agents__unsafe_dev_only={agents}
-  generativeUI={generativeUI}
-/>;
+export const chat = (
+  <CopilotKitProvider
+    agents__unsafe_dev_only={agents}
+    generativeUI={generativeUI}
+  >
+    <CopilotChat />
+  </CopilotKitProvider>
+);
 ```
 
 ```ts
@@ -104,27 +110,35 @@ const generativeUI = {
 // because Vue reads `generative-ui` as `generativeUi`.
 import { GenerativeUIChart } from '@copilotkit/vue/generative-ui/chart';
 import { GenerativeUIMap } from '@copilotkit/vue/generative-ui/map';
+import { createApp } from 'vue';
+import App from './App.vue';
 
 createApp(App).use(GenerativeUIChart).use(GenerativeUIMap).mount('#root');
 ```
 
 ```ts
 // Angular, app.config.ts
+import type { ApplicationConfig, EnvironmentProviders } from '@angular/core';
+import { provideCopilotKit } from '@copilotkit/angular';
 import {
   provideGenerativeUI,
   standardUI,
 } from '@copilotkit/angular/generative-ui';
 import { provideGenerativeUIChart } from '@copilotkit/angular/generative-ui/chart';
 import { provideGenerativeUIMap } from '@copilotkit/angular/generative-ui/map';
-import { provideStandardUi } from './standard-ui'; // see below
 
-providers: [
-  provideCopilotKit({ agents: { default: agent } }),
-  provideGenerativeUI({ ui: standardUI }),
-  provideGenerativeUIChart(),
-  provideGenerativeUIMap(),
-  provideStandardUi(),
-];
+// From standard-ui.ts, which you copy into the app: see below.
+declare function provideStandardUi(): EnvironmentProviders;
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideCopilotKit({ agents: { default: agent } }),
+    provideGenerativeUI({ ui: standardUI }),
+    provideGenerativeUIChart(),
+    provideGenerativeUIMap(),
+    provideStandardUi(),
+  ],
+};
 ```
 
 CopilotKit sends the surfaces as `standard-ui` activity messages, as its server runtime does. React and Vue draw them; CopilotKit Angular 2.0 RCs draw only the older `generative-ui-surface` messages. `provideStandardUi` adds what React and Vue have: a Standard UI session that reads the surfaces of every run, and the chat renderer for them. It is about 100 lines of app code, built on CopilotKit's own parts; copy it from [`apps/angular-copilotkit/src/app/standard-ui.ts` in v0.6.0](https://github.com/Soverius-AI/browser-models/blob/v0.6.0/apps/angular-copilotkit/src/app/standard-ui.ts) until CopilotKit Angular has it. In Angular, a value the user types into a surface stays in the page: the model sees what the user clicks, as a message, but not the form's data.
@@ -138,6 +152,13 @@ With `guide: 'skill'` the guide is a [skill](./index.md#skills): `generativeUi.s
 As a skill it works in the first turn, but once the chat has a few turns, Gemma 4 E2B and E4B skip `ui` and answer in prose or ask for the data. So the A2UI example picks per model: the skill for Gemini Nano, whose context the browser sets, and the guide in the system prompt for the others.
 
 ```ts
+import { EngineKind } from '@soverius-ai/browser-models';
+import { ToolCalling } from '@soverius-ai/browser-models-tools';
+import {
+  GenerativeUi,
+  type GuideMode,
+} from '@soverius-ai/browser-models-tools/copilotkit';
+
 const generativeUi = new GenerativeUi({
   guide: (): GuideMode =>
     agent.engine().kind === EngineKind.PromptApi ? 'skill' : 'context',
