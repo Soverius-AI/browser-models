@@ -9,7 +9,8 @@
   },
   "sideEffects": [
     "./web-llm-default.worker.js",
-    "./litert-lm-default.worker.js"
+    "./litert-lm-default.worker.js",
+    "./transformers-default.worker.js"
   ],
   "license": "MIT",
   "homepage": "https://browser-models.soverius.ai",

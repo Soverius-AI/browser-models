@@ -51,3 +51,8 @@ html,
 body {
   height: 100%;
 }
+
+/* CopilotKit's inspector button floats over the top right corner: the header stays clear of it. */
+body:has(> cpk-web-inspector) .navbar {
+  padding-right: 5.5rem;
+}

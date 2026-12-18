@@ -11,7 +11,9 @@ import {
   Context7Tools,
   createExampleModels,
   currentTime,
+  ExpressExample,
   modelFromUrl,
+  type ExampleEngines,
 } from '@soverius-ai/example-shared';
 
 // 1. Engines (@soverius-ai/browser-models): the models the user can pick. The list is shared by
@@ -38,18 +40,24 @@ const tools = new ToolCalling({
 });
 
 // 3. Agent (@soverius-ai/browser-models-agui): CopilotKit talks to it like to any AG-UI agent.
-export const agent = new BrowserModelsAgent({
-  agentId: 'default',
-  models: engines,
-  defaultModel: modelFromUrl(),
-  tools,
-});
-// Open Generative UI: reports the streamed `generateSandboxedUi` tool call as the activity
-// messages CopilotKit renders in a sandboxed iframe.
-agent.use(new OpenGenerativeUi());
-// Generative UI: gives the model CopilotKit's `render_ui` tool and turns its calls into the
-// components CopilotKit draws (Map, Chart, …), as CopilotKit's server runtime would.
-agent.use(generativeUi);
+//    With `?ui=express` the example runs in A2UI Express instead, with the agent and the
+//    models of libs/examples/shared/src/lib/express.ts.
+export const express = ExpressExample.enabled;
+export const agent = express
+  ? ExpressExample.createAgent()
+  : new BrowserModelsAgent<ExampleEngines>({
+      agentId: 'default',
+      models: engines,
+      defaultModel: modelFromUrl(),
+      tools,
+    }).use(
+      // Open Generative UI: reports the streamed `generateSandboxedUi` tool call as the
+      // activity messages CopilotKit renders in a sandboxed iframe.
+      new OpenGenerativeUi(),
+      // Generative UI: gives the model CopilotKit's `render_ui` tool and turns its calls into the
+      // components CopilotKit draws (Map, Chart, …), as CopilotKit's server runtime would.
+      generativeUi,
+    );
 
 // 4. Model state (@soverius-ai/browser-models): availability, downloads and storage, for the
 //    models panel.

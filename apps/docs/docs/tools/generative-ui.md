@@ -4,12 +4,13 @@ title: Generative UI
 
 # Generative UI
 
-The model calls a tool, and the chat shows a component instead of text. All three kinds work with CopilotKit and streamed tool calls.
+The model calls a tool, and the chat shows a component instead of text. All kinds work with CopilotKit and streamed output.
 
 | Kind                  | Who writes the UI | How                                                                                 |
 | --------------------- | ----------------- | ----------------------------------------------------------------------------------- |
 | Tool with a component | you               | a frontend tool with a `render` (or `component`); the model fills in the arguments  |
 | CopilotKit components | the model         | the model composes CopilotKit's components (Map, Chart, Table, …) as A2UI           |
+| A2UI Express          | the model         | the same components, written in a compact notation instead of JSON; no tool call    |
 | Open Generative UI    | the model         | the model writes HTML, CSS and JavaScript; CopilotKit runs it in a sandboxed iframe |
 
 ## Tool with a component
@@ -139,6 +140,108 @@ The examples keep the guide in the system prompt. As a skill it works in the fir
 The map's default style loads its tiles from [OpenFreeMap](https://openfreemap.org): a map is the one part of the chat that goes to the network. Set your own style with `theme` on `generativeUI`.
 
 Try it: [Playground](/playground?platform=react), "Show me a map of Vienna with Stephansdom, Schönbrunn Palace and the Prater" or "Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190". Examples: `apps/angular-copilotkit`, `apps/react-copilotkit`, `apps/vue-copilotkit`.
+
+## A2UI Express
+
+[A2UI Express](https://a2ui.org/specification/proposals/express/a2ui_express/) is a notation for the same A2UI components: one named component per line, `root` last. A model writes it in `<a2ui>` tags instead of calling `render_ui` with JSON: far fewer tokens, and no brackets to balance, which is where small models slip.
+
+```text
+<a2ui>
+$/clientName = ""
+heading = Title("Threadline Fitting")
+name_input = TextField("Client name", $/clientName)
+submit_btn = Button("Review appointment", variant="primary", submit=true)
+fitting_form = Form(children=[name_input, submit_btn], onSubmit=Event("review_appointment", {clientName: $/clientName}))
+root = Card(children=[heading, fitting_form], gap=4)
+</a2ui>
+```
+
+The grammar is the A2UI agent SDK's (`@a2ui/agent`): it writes the guide for a catalog and compiles the answer to A2UI messages. `A2uiExpress` is the rest, for an agent in the page:
+
+```ts
+import { BrowserModelsAgent } from '@soverius-ai/browser-models-agui';
+import { A2uiExpress } from '@soverius-ai/browser-models-tools/a2ui-express';
+
+const expressAgent = new BrowserModelsAgent({
+  models,
+  defaultModel: 'gemma',
+  compaction: false,
+});
+expressAgent.use(
+  new A2uiExpress({
+    components: [
+      'Card',
+      'Column',
+      'Row',
+      'Title',
+      'Text',
+      'TextField',
+      'Button',
+      'Form',
+    ],
+  }),
+);
+```
+
+The app side is the same as for `render_ui`: give the provider the components ([2. CopilotKit](#2-copilotkit)). What a run does:
+
+- **One turn per run.** The model gets the Express guide as its system prompt and one user turn: the request, a little of the conversation, and the Express of the last two views on the page with what the user entered in them. The conversation and the client's tools do not go to the model, so use an agent without `tools`, and `compaction: false`.
+- **A new view is drawn while it is written.** `root` is the last line, so until it comes the components stand on a column.
+- **A change waits until it compiled.** A block that starts with `surface("view-1", update=true)` changes that view, all at once: a view that fails an update ends, and would take what the user entered with it.
+- **The compiler's errors go back to the model.** A rejected line goes back alone and the correction takes its place (three per answer); a block no single line is to blame for is written again (three attempts). A correction or an answer that repeats what was rejected ends the asking. After that the chat says what did not compile.
+- **Three slips never reach the model.** A model that decodes greedily repeats them when asked: text joined to a value with `+`, which Express does not have, becomes `formatString("Name: ${/name}")`; a closing bracket the compiler calls extraneous is dropped; and Python's `True`, `False` and `None` become `true`, `false` and `null`.
+- **A submitted form is answered in its view.** The run that a form's `onSubmit` starts gets the submitted values, and adds a result to the view the form is in. In the chat the submit reads as the label of the form's button, with the values under it.
+- **Text is text.** A reply without a block is an answer in the chat; text around a block shows with it.
+
+| Option         | Default            | Purpose                                                                                         |
+| -------------- | ------------------ | ----------------------------------------------------------------------------------------------- |
+| `components`   | all of the catalog | the components the model may use, and so the ones its prompt describes                          |
+| `prompt`       | the SDK's guide    | `(guide, input) => string`: the system prompt of a run; a fine-tune needs the one it learned    |
+| `guidance`     | –                  | `(action) => string`: what the app wants for a submitted action, read only while it is answered |
+| `maxAttempts`  | `3`                | whole answers before a run gives up                                                             |
+| `maxLineFixes` | `3`                | rejected lines the model may correct in one answer                                              |
+| `onProgress`   | –                  | where a run stands, with the Express as the model writes it                                     |
+| `maxThreads`   | `100`              | threads whose views stay in memory                                                              |
+
+Name the `components`: the guide describes each one, and for all of `standardUI` it is far too long for a model in the page. For 17 components it is some 6,500 tokens.
+
+`A2uiExpress` needs `@a2ui/agent` 0.4 next to what `GenerativeUi` needs. It is imported with the first run, so it is not in the page's first bundle. The SDK imports Node's `fs` and `path` for parts a page never calls. A bundler that stops at them, such as Angular's builder, needs `"browser": { "fs": false, "path": false }` in the SDK's `package.json`; this repository adds it with a pnpm patch (`patches/@a2ui__agent@0.4.0.patch`).
+
+### A fine-tuned model
+
+A general model reads the guide and writes Express more or less well. [Gemma 4 E2B](https://huggingface.co/soverius-ai/gemma-4-E2B-it-A2UI-Express-ONNX) and [E4B](https://huggingface.co/soverius-ai/gemma-4-E4B-it-A2UI-Express-ONNX), fine-tuned for it, were trained on the turns `A2uiExpress` writes. Three things must match the training: the files (pin the commit), the system prompt (the repository's `system_prompt.txt`, to the letter) and the components (the 17 that prompt describes).
+
+```ts
+import { TransformersJsEngine } from '@soverius-ai/browser-models/transformers';
+import { A2uiExpress } from '@soverius-ai/browser-models-tools/a2ui-express';
+
+const repository = 'soverius-ai/gemma-4-E2B-it-A2UI-Express-ONNX';
+const revision = 'a50ff5d2695da98bcd5ea44a40854602b97f22c7';
+
+const gemmaExpress = new TransformersJsEngine(repository, {
+  revision,
+  templateVariables: { enable_thinking: false },
+  maxOutputTokens: 8192,
+  contextWindowSize: 32768,
+  storage: 'opfs',
+});
+
+let trained: Promise<string> | undefined;
+const express = new A2uiExpress({
+  // prettier-ignore
+  components: ['Card', 'Column', 'Row', 'Title', 'Text', 'Caption', 'Badge', 'Divider',
+    'TextField', 'TextArea', 'Button', 'CheckBox', 'Slider', 'Select', 'Form', 'RadioGroup',
+    'DateTimeInput'],
+  prompt: () =>
+    (trained ??= fetch(
+      `https://huggingface.co/${repository}/resolve/${revision}/system_prompt.txt`,
+    ).then((response) => response.text())),
+});
+```
+
+The examples ship the prompt with the app instead of fetching it, so a model that is already downloaded also runs offline. They also allow `Image` and `Map`, which the fine-tunes were not trained on. A request that names one of the two gets its signature, as the guide writes it, added to the trained prompt; every other request gets the trained prompt alone, because with more in it the fine-tunes write the forms they were trained on worse.
+
+Try it: the CopilotKit examples with `?ui=express` ([Playground](/playground?platform=react), "A2UI Express"). They have the four requests of the [Gemma 4 A2UI Express demo](https://github.com/Soverius-AI/gemma4-a2ui-express-demo), and show the Express next to the chat as the model writes it. The models download once: 3.1 GB (E2B) or 4.9 GB (E4B), and need WebGPU with `shader-f16`.
 
 ## Open Generative UI
 

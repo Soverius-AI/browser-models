@@ -41,6 +41,6 @@ for await (const part of agent.run('Weather in Vienna?')) {
 // agent.messages holds the conversation; the next run() continues it.
 ```
 
-Entries: `.`, `/mcp` (MCP servers), `/webmcp` (tools of the page), `/copilotkit` (CopilotKit generative UI).
+Entries: `.`, `/mcp` (MCP servers), `/webmcp` (tools of the page), `/copilotkit` (CopilotKit generative UI), `/a2ui-express` (the same components, written by the model in A2UI Express).
 
 [Docs](https://browser-models.soverius.ai/docs) · [Playground](https://browser-models.soverius.ai/playground) · by [Soverius AI](https://soverius.ai) · MIT

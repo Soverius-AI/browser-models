@@ -1,9 +1,7 @@
 import {
-  EngineKind,
   SAMPLING_TEMPERATURE,
   type Availability,
   type ChatMessage,
-  type Engine,
   type EnginePart,
   type GenerateRequest,
   type LoadOptions,
@@ -21,7 +19,7 @@ import type {
   TextStreamer,
 } from '@huggingface/transformers';
 
-export interface TransformersJsOptions extends ModelSettings {
+export interface TransformersJsRuntimeOptions extends ModelSettings {
   /**
    * How the model is loaded.
    * - `text-generation` (default): text-only models, for example "onnx-community/Qwen3-0.6B-ONNX".
@@ -29,6 +27,18 @@ export interface TransformersJsOptions extends ModelSettings {
    *   "onnx-community/gemma-4-E4B-it-ONNX". This engine sends them text only.
    */
   readonly task?: 'text-generation' | 'image-text-to-text';
+  /**
+   * The commit, branch or tag of the model repository. Default: `main`. Give a commit, so that
+   * the page keeps loading the files it was tested with: a fine-tune only suits the prompt it
+   * was trained on.
+   */
+  readonly revision?: string;
+  /**
+   * Variables of the model's chat template, for example `{ enable_thinking: false }` for a model
+   * that must not reason before it answers. Default: none on `text-generation`, and
+   * `{ enable_thinking: false }` on `image-text-to-text`.
+   */
+  readonly templateVariables?: Readonly<Record<string, unknown>>;
   /** Where the model runs. `webgpu` is fast; `wasm` works without a GPU. Default `webgpu`. */
   readonly device?: 'webgpu' | 'wasm';
   /** Weight precision. Default `q4f16` on WebGPU and `q4` on WASM. */
@@ -59,12 +69,14 @@ export interface TransformersJsOptions extends ModelSettings {
   readonly storage?: 'cache-api' | 'opfs';
 }
 
-type Dtype = NonNullable<TransformersJsOptions['dtype']>;
+type Dtype = NonNullable<TransformersJsRuntimeOptions['dtype']>;
 type TransformersLibrary = typeof import('@huggingface/transformers');
 
 /** What the engine needs from a loaded model, whichever way it was loaded. */
 interface Runner {
   readonly tokenizer: PreTrainedTokenizer;
+  /** The variables the run gives the chat template: the prompt is counted with them too. */
+  readonly templateVariables: Readonly<Record<string, unknown>>;
   run(
     messages: readonly ChatMessage[],
     settings: {
@@ -81,15 +93,13 @@ interface Runner {
  * transformers.js (Cache API). The library is loaded on first use, so it is not part of
  * your initial bundle.
  */
-export class TransformersJsEngine implements Engine {
-  readonly id: string;
-  readonly kind = EngineKind.TransformersJs;
-  readonly supportsConstraint = false;
-  readonly contextWindowSize: number | undefined;
+export class TransformersJsRuntime {
   readonly #modelId: string;
   readonly #task: 'text-generation' | 'image-text-to-text';
   readonly #device: 'webgpu' | 'wasm';
   readonly #dtype: Dtype;
+  readonly #revision: string | undefined;
+  readonly #templateVariables: Readonly<Record<string, unknown>> | undefined;
   readonly #generation: Partial<GenerationConfig>;
   /** Only opens the OPFS folder when a file is read or written. */
   readonly #cache: FileCache | undefined;
@@ -99,13 +109,13 @@ export class TransformersJsEngine implements Engine {
   #deleting = false;
   #library: Promise<TransformersLibrary> | undefined;
 
-  constructor(modelId: string, options: TransformersJsOptions = {}) {
-    this.id = `transformers:${modelId}`;
-    this.contextWindowSize = options.contextWindowSize;
+  constructor(modelId: string, options: TransformersJsRuntimeOptions = {}) {
     this.#modelId = modelId;
     this.#task = options.task ?? 'text-generation';
     this.#device = options.device ?? 'webgpu';
     this.#dtype = options.dtype ?? (this.#device === 'webgpu' ? 'q4f16' : 'q4');
+    this.#revision = options.revision;
+    this.#templateVariables = options.templateVariables;
     const temperature =
       options.sampling === undefined
         ? 0
@@ -206,7 +216,11 @@ export class TransformersJsEngine implements Engine {
         outputTokens += tokens.length;
       },
     });
-    const promptTokens = countPromptTokens(runner.tokenizer, messages);
+    const promptTokens = countPromptTokens(
+      runner.tokenizer,
+      messages,
+      runner.templateVariables,
+    );
     runner.run(messages, { streamer, stopping }).then(
       () => queue.close(),
       (error: unknown) => queue.fail(error),
@@ -239,8 +253,12 @@ export class TransformersJsEngine implements Engine {
   }
 
   /** The files this engine uses of the model repository. */
-  #files(): { device: 'webgpu' | 'wasm'; dtype: Dtype } {
-    return { device: this.#device, dtype: this.#dtype };
+  #files(): { device: 'webgpu' | 'wasm'; dtype: Dtype; revision?: string } {
+    return {
+      device: this.#device,
+      dtype: this.#dtype,
+      ...(this.#revision !== undefined && { revision: this.#revision }),
+    };
   }
 
   async #start(
@@ -250,8 +268,13 @@ export class TransformersJsEngine implements Engine {
   ): Promise<Runner> {
     // One load at a time: a load that unload() gave up on is still running in transformers.js.
     await previousLoad;
+    let percent = -1;
     const progress_callback = (info: ProgressInfo) => {
-      if (info.status === 'progress_total') onProgress(info.progress / 100);
+      if (info.status !== 'progress_total') return;
+      // transformers.js reports every chunk it reads, thousands a second from storage.
+      if (Math.floor(info.progress) === percent) return;
+      percent = Math.floor(info.progress);
+      onProgress(info.progress / 100);
     };
     const runner = await (this.#task === 'text-generation'
       ? this.#loadPipeline(progress_callback)
@@ -272,14 +295,29 @@ export class TransformersJsEngine implements Engine {
       ...this.#files(),
       progress_callback,
     });
+    const templateVariables = this.#templateVariables;
     return {
       tokenizer: pipe.tokenizer,
-      run: (messages, { streamer, stopping }) =>
-        pipe([...messages], {
+      templateVariables: templateVariables ?? {},
+      run: (messages, { streamer, stopping }) => {
+        const settings = {
           ...this.#generation,
           streamer,
           stopping_criteria: stopping,
-        }),
+        };
+        if (!templateVariables) return pipe([...messages], settings);
+        // The pipeline gives the template no variables: write the prompt here, whole, and
+        // call the model the pipeline loaded.
+        const inputs = pipe.tokenizer.apply_chat_template([...messages], {
+          add_generation_prompt: true,
+          tokenize: true,
+          return_tensor: true,
+          return_dict: true,
+          truncation: false,
+          ...templateVariables,
+        }) as Record<string, unknown>;
+        return pipe.model.generate({ ...inputs, ...settings });
+      },
       dispose: () => pipe.dispose(),
     };
   }
@@ -290,8 +328,10 @@ export class TransformersJsEngine implements Engine {
   ): Promise<Runner> {
     const { AutoProcessor, AutoModelForImageTextToText } =
       await this.#transformers();
+    const revision =
+      this.#revision === undefined ? {} : { revision: this.#revision };
     const [processor, model] = await Promise.all([
-      AutoProcessor.from_pretrained(this.#modelId),
+      AutoProcessor.from_pretrained(this.#modelId, revision),
       AutoModelForImageTextToText.from_pretrained(this.#modelId, {
         ...this.#files(),
         progress_callback,
@@ -302,14 +342,18 @@ export class TransformersJsEngine implements Engine {
       await model.dispose();
       throw new Error(`${this.#modelId} has no tokenizer.`);
     }
+    // `enable_thinking` is a chat-template variable from the Gemma 4 model card.
+    const templateVariables = this.#templateVariables ?? {
+      enable_thinking: false,
+    };
     return {
       tokenizer,
+      templateVariables,
       run: async (messages, { streamer, stopping }) => {
-        // `enable_thinking` is a chat-template variable from the Gemma 4 model card. The
-        // typings do not list template variables, so it goes through a separate object.
+        // The typings do not list template variables, so they go through a separate object.
         const templateOptions = {
           add_generation_prompt: true,
-          enable_thinking: false,
+          ...templateVariables,
         };
         const prompt = processor.apply_chat_template(
           [...messages],
@@ -355,9 +399,11 @@ export class TransformersJsEngine implements Engine {
 function countPromptTokens(
   tokenizer: PreTrainedTokenizer,
   messages: readonly ChatMessage[],
+  templateVariables: Readonly<Record<string, unknown>>,
 ): number | undefined {
   try {
     const ids: unknown = tokenizer.apply_chat_template([...messages], {
+      ...templateVariables,
       tokenize: true,
       add_generation_prompt: true,
       return_tensor: false,

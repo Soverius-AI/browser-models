@@ -15,7 +15,7 @@ import {
 import {
   TransformersJsEngine,
   type TransformersJsOptions,
-} from './engines/transformers.ts';
+} from './transformers.ts';
 import { WebLlmEngine, type WebLlmOptions } from './engines/web-llm.ts';
 
 /** The engine class and the constructor arguments of every `EngineKind`. */
@@ -86,5 +86,5 @@ export class Engines {
 export { EngineKind };
 export * from './engines/litert-lm.ts';
 export * from './engines/prompt-api.ts';
-export * from './engines/transformers.ts';
+export * from './transformers.ts';
 export * from './engines/web-llm.ts';

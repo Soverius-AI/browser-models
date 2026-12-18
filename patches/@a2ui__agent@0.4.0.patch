@@ -1,0 +1,14 @@
+diff --git a/package.json b/package.json
+index f7533a150df11052ee207ef318fb5f21b7424e4e..63fdc1790e8e2c32cb886ba56511cad39ae79c9b 100644
+--- a/package.json
++++ b/package.json
+@@ -38,5 +38,9 @@
+   "dependencies": {
+     "@a2ui/web_core": "^0.18.0",
+     "antlr4ng": "3.0.16"
++  },
++  "browser": {
++    "fs": false,
++    "path": false
+   }
+ }

@@ -6,7 +6,8 @@
     "src/index.ts",
     "src/mcp.ts",
     "src/webmcp.ts",
-    "src/copilotkit.ts"
+    "src/copilotkit.ts",
+    "src/a2ui-express.ts"
   ],
   "tsconfig": "./tsconfig.lib.json",
   "out": "../../../apps/docs/docs/api/browser-models-tools"
