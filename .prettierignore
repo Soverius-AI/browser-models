@@ -11,3 +11,6 @@ apps/angular-copilotkit/src/app/copilotkit-docs/*.component.ts
 apps/react-copilotkit/src/app/copilotkit-docs/*.tsx
 apps/vue-copilotkit/src/app/copilotkit-docs/*.vue
 apps/docs/docs/api
+
+# Written by pnpm in its own format
+pnpm-lock.yaml
