@@ -38,11 +38,14 @@ const platforms = {
 
 type Platform = keyof typeof platforms;
 
+/** A prompt to run: its text, or a long text with a short label for its button. */
+type Prompt = string | { readonly label: string; readonly prompt: string };
+
 interface Example {
   readonly title: string;
   readonly text: string;
   /** The prompts to run, per platform. A platform without prompts does not have the example. */
-  readonly prompts: Partial<Record<Platform, readonly string[]>>;
+  readonly prompts: Partial<Record<Platform, readonly Prompt[]>>;
   /** Extra query for the example page, for example to switch on an MCP server. */
   readonly query?: string;
 }
@@ -50,8 +53,8 @@ interface Example {
 /** The same prompts on several platforms. */
 function on(
   ids: readonly Platform[],
-  ...prompts: readonly string[]
-): Partial<Record<Platform, readonly string[]>> {
+  ...prompts: readonly Prompt[]
+): Partial<Record<Platform, readonly Prompt[]>> {
   return Object.fromEntries(ids.map((id) => [id, prompts]));
 }
 
@@ -102,6 +105,34 @@ const examples: readonly Example[] = [
       'Draw a bar chart of quarterly sales: Q1 120, Q2 150, Q3 135, Q4 190',
       'Build a sign-up card with a name field, a country select and a submit button',
     ),
+  },
+  {
+    title: 'A2UI Express',
+    text: 'The same components, written in a few lines of A2UI Express by Gemma 4 fine-tuned for it. Download the model in the example first (WebGPU, 3.1 GB); there is no scripted model here. The four requests are those of the Gemma 4 A2UI Express demo.',
+    prompts: on(
+      copilotKit,
+      {
+        label: 'Aquarium card',
+        prompt:
+          'Create a polished informational card headed Blue Tide Aquarium. Include all these facts exactly: Open Wednesday–Sunday, 09:30–17:30. Harbor Gate 7. Adult admission €17.50. Use clear visual hierarchy. Do not add inputs, forms or buttons.',
+      },
+      {
+        label: 'Podcast card',
+        prompt:
+          'Create a polished informational card headed Signal & Sound — “The Quiet Hour”. Include all these facts exactly: Episode 42. Duration 38 minutes. Host: Anaïs Chen. New episodes every Friday. Use clear visual hierarchy. Do not add inputs, forms or buttons.',
+      },
+      {
+        label: 'Fitting form',
+        prompt:
+          'Create a form for Threadline Fitting. Show the heading Threadline Fitting. Show these facts: Consultation £18.00. Room B, second floor. Total £18.00. Use one form containing all the following inputs, once each: Client name (text); Contact email (email); Service (select with options Hemming, Jacket fitting); Fit notes (textarea). Client name starts at "". Contact email starts at "". Service starts at "Hemming". Fit notes starts at "". Include a submit button labelled Review appointment inside the form. When submitted, send the value of every input in the form submit event. This is a local demonstration.',
+      },
+      {
+        label: 'Book delivery form',
+        prompt:
+          'Create a form for Book Delivery. Show the heading Book Delivery. Show these facts: Atlas $31.75. Notebook $9.20. Shipping $4.05. Total $45.00. Use one form containing all the following inputs, once each: Full name (text); Contact email (email); Street (text); City (text); Postcode (text); Country (select with options Austria, Germany); Delivery (select with options Standard, Express); Order notes (textarea). Full name starts at "". Contact email starts at "". Street starts at "". City starts at "". Postcode starts at "". Country starts at "Austria". Delivery starts at "Standard". Order notes starts at "". Include a submit button labelled Review order inside the form. When submitted, send the value of every input in the form submit event. This is a local demonstration.',
+      },
+    ),
+    query: 'ui=express',
   },
   {
     title: 'Streaming tool call',
@@ -167,10 +198,17 @@ async function send(
 ): Promise<void> {
   for (let attempt = 0; attempt < 50; attempt++) {
     const view = frame?.contentWindow as (Window & typeof globalThis) | null;
-    const input = view?.document.querySelector<
-      HTMLTextAreaElement | HTMLInputElement
-    >('textarea, #input');
-    if (view && input?.offsetParent) {
+    const input = [
+      ...(view?.document.querySelectorAll<
+        HTMLTextAreaElement | HTMLInputElement
+      >('textarea, #input') ?? []),
+      // A view the model drew may hold a text area of its own, above the chat box.
+    ].find(
+      (candidate) =>
+        candidate.offsetParent &&
+        !candidate.closest('[data-generative-ui-root]'),
+    );
+    if (view && input) {
       const type =
         input instanceof view.HTMLTextAreaElement
           ? view.HTMLTextAreaElement
@@ -238,9 +276,12 @@ export default function Playground() {
   }
 
   function run(example: Example, prompt: string): void {
-    if (example.query && example.query !== query) {
+    // An example runs in the page it needs: another query loads the example again, also back
+    // to none, since `ui=express` is another agent.
+    const wanted = example.query ?? '';
+    if (wanted !== query) {
       pending.current = prompt;
-      setQuery(example.query);
+      setQuery(wanted);
     } else {
       void send(frame.current, prompt);
     }
@@ -344,19 +385,26 @@ export default function Playground() {
                   <section key={example.title} className="playground__example">
                     <h4>{example.title}</h4>
                     <p>{example.text}</p>
-                    {prompts.map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        className="button button--sm button--outline button--primary"
-                        onClick={() => {
-                          setView('demo');
-                          run(example, prompt);
-                        }}
-                      >
-                        ▶ {prompt}
-                      </button>
-                    ))}
+                    {prompts.map((item) => {
+                      const { label, prompt } =
+                        typeof item === 'string'
+                          ? { label: item, prompt: item }
+                          : item;
+                      return (
+                        <button
+                          key={prompt}
+                          type="button"
+                          className="button button--sm button--outline button--primary"
+                          title={prompt}
+                          onClick={() => {
+                            setView('demo');
+                            run(example, prompt);
+                          }}
+                        >
+                          ▶ {label}
+                        </button>
+                      );
+                    })}
                   </section>
                 )
               );
@@ -365,7 +413,8 @@ export default function Playground() {
             <p>
               Starts with the scripted <code>demo</code> model. Pick a real one
               in the example's model picker: Gemini Nano (Chrome with the Prompt
-              API), Qwen3 or Gemma 4 (WebGPU, downloads once).
+              API), Qwen3 or Gemma 4 (WebGPU, downloads once). A2UI Express has
+              its own models: Gemma 4 fine-tuned for it.
             </p>
             <p>
               <a href={src} target="_blank" rel="noreferrer">

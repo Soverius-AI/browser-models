@@ -3,6 +3,14 @@ export { Context7Tools } from './lib/context7';
 export { ContextMeter } from './lib/context-meter';
 export { demoEngine } from './lib/demo-engine';
 export { DemoTools, type DemoToolArgs } from './lib/demo-tools';
+export {
+  ExpressExample,
+  type ExampleEngines,
+  type ExpressModelId,
+  type ExpressSample,
+} from './lib/express';
+export { ExpressBoard, type ExpressRunState } from './lib/express-board';
+export { ChatBox, ExpressWorkbench } from './lib/express-workbench';
 export { incidentBars, incidentLook, type IncidentLook } from './lib/incident';
 export { devtoolsFromUrl } from './lib/devtools';
 export {

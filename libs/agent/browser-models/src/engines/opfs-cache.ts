@@ -40,7 +40,14 @@ export function opfsCache(
 
     async match(key) {
       const stored = await file(key);
-      return stored && new Response(stored);
+      // With its size: transformers.js reads a response of unknown length into a buffer that
+      // it copies anew for every chunk, which takes minutes for a model of some gigabytes.
+      return (
+        stored &&
+        new Response(stored, {
+          headers: { 'Content-Length': String(stored.size) },
+        })
+      );
     },
 
     async put(key, response) {

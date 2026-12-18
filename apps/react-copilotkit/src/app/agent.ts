@@ -11,7 +11,9 @@ import {
   ContextMeter,
   createExampleModels,
   currentTime,
+  ExpressExample,
   modelFromUrl,
+  type ExampleEngines,
 } from '@soverius-ai/example-shared';
 
 // 1. Engines (@soverius-ai/browser-models): the models the user can pick. The list is shared by
@@ -29,18 +31,24 @@ const tools = new ToolCalling({
 });
 
 // 3. Agent (@soverius-ai/browser-models-agui): CopilotKit talks to it like to any AG-UI agent.
-export const agent = new BrowserModelsAgent({
-  agentId: 'default',
-  models: engines,
-  defaultModel: modelFromUrl(),
-  tools,
-});
+//    With `?ui=express` the example runs in A2UI Express instead, with the agent and the
+//    models of libs/examples/shared/src/lib/express.ts.
+export const express = ExpressExample.enabled;
+export const agent = express
+  ? ExpressExample.createAgent()
+  : new BrowserModelsAgent<ExampleEngines>({
+      agentId: 'default',
+      models: engines,
+      defaultModel: modelFromUrl(),
+      tools,
+    }).use(
+      // Open Generative UI: reports the streamed `generateSandboxedUi` tool call as the
+      // activity messages CopilotKit renders in a sandboxed iframe.
+      new OpenGenerativeUi(),
+    );
 // The context the chat takes, for the header. Created before CopilotKit copies the agent: a copy
 // keeps the listeners the agent has by then.
 export const contextMeter = new ContextMeter(agent);
-// Open Generative UI: reports the streamed `generateSandboxedUi` tool call as the activity
-// messages CopilotKit renders in a sandboxed iframe.
-agent.use(new OpenGenerativeUi());
 
 // 4. Model state (@soverius-ai/browser-models): availability, downloads and storage, for the
 //    models panel.

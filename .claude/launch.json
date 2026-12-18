@@ -1,0 +1,47 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "react-copilotkit",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "run", "react-copilotkit:serve"],
+      "port": 4201
+    },
+    {
+      "name": "vue-copilotkit",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "run", "vue-copilotkit:serve"],
+      "port": 4202
+    },
+    {
+      "name": "angular-copilotkit",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "run", "angular-copilotkit:serve"],
+      "port": 4200
+    },
+    {
+      "name": "angular-copilotkit-4201",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "nx",
+        "run",
+        "angular-copilotkit:serve",
+        "--port",
+        "4201"
+      ],
+      "port": 4201
+    },
+    {
+      "name": "docs",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "nx",
+        "run",
+        "docs:serve",
+        "--excludeTaskDependencies",
+        "--no-open"
+      ],
+      "port": 4400
+    }
+  ]
+}

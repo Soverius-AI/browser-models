@@ -60,6 +60,9 @@
       ],
       "@soverius-ai/browser-models-tools/copilotkit": [
         "./libs/agent/browser-models-tools/src/copilotkit.ts"
+      ],
+      "@soverius-ai/browser-models-tools/a2ui-express": [
+        "./libs/agent/browser-models-tools/src/a2ui-express.ts"
       ]
     },
     "noUncheckedIndexedAccess": true,

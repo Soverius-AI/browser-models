@@ -129,6 +129,30 @@ test('shows model loading progress in the chat', async ({ page }) => {
   await expect(page.getByText('Demo engine is ready')).toBeVisible();
 });
 
+test('A2UI Express: offers the fine-tuned models and the four samples', async ({
+  page,
+}) => {
+  await page.goto('/?ui=express');
+  // No scripted model on this side: the smaller fine-tune is the default, and a download.
+  await expect(page.getByLabel('Model', { exact: true })).toHaveValue(
+    'gemmaExpressE2b',
+  );
+  const workbench = page.getByRole('region', {
+    name: 'A2UI Express workbench',
+  });
+  for (const sample of [
+    'Aquarium card',
+    'Podcast card',
+    'Fitting form',
+    'Book delivery form',
+  ])
+    await expect(
+      workbench.getByRole('button', { name: new RegExp(sample) }),
+    ).toBeVisible();
+  // The tools of the other side are not on the page: an Express run offers the model none.
+  await expect(page.getByTestId('express-source')).toBeAttached();
+});
+
 test('shows how much context the chat takes', async ({ page }) => {
   const context = page.getByTestId('context');
   await expect(context).toHaveText('Context: no answer yet');

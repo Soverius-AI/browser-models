@@ -1,93 +1,127 @@
-<main class="flex h-full flex-col" [style.background]="background()">
-  <header class="border-b border-base-300 bg-base-100">
-    <nav class="navbar min-h-14 flex-wrap gap-2 px-4">
-      <a
-        class="flex items-center gap-2 font-semibold"
-        href="https://soverius.ai"
-        target="_blank"
-      >
-        <img src="favicon.svg" alt="Soverius AI" class="size-7" />
-        <h1 class="text-base font-semibold">browser-models</h1>
-      </a>
-      <span class="badge badge-soft badge-primary">Angular</span>
-      @if (context7.enabled) {
-        <span class="badge badge-soft badge-accent">MCP · Context7</span>
-      }
-
-      <div class="ml-auto flex flex-wrap items-center gap-2">
-        <select
-          class="select select-sm w-72"
-          aria-label="Model"
-          (change)="onModelChange($event)"
+<main
+  class="flex h-full flex-col sm:flex-row"
+  [style.background]="background()"
+>
+  <!-- Next to the Express workbench on a wide page. On a narrow one the workbench comes
+       between the header and the chat. -->
+  <div class="contents sm:flex sm:min-h-0 sm:min-w-0 sm:flex-1 sm:flex-col">
+    <header class="border-b border-base-300 bg-base-100">
+      <nav class="navbar min-h-14 flex-wrap gap-2 px-4">
+        <a
+          class="flex items-center gap-2 font-semibold"
+          href="https://soverius.ai"
+          target="_blank"
         >
-          @for (id of browserModels.modelIds; track id) {
-            <option
-              [value]="id"
-              [selected]="id === browserModels.selectedModel()"
-            >
-              {{ label(id) }}
-            </option>
-          }
-        </select>
-
-        <span
-          data-testid="model"
-          class="badge badge-soft"
-          [class]="badge(browserModels.availability())"
-        >
-          {{ browserModels.agent.engine(browserModels.selectedModel()).id }} ·
-          {{ browserModels.availability() }}
-        </span>
-        <span
-          data-testid="context"
-          class="badge badge-soft"
-          [class]="contextBadge(contextUse())"
-        >
-          {{ contextText(contextUse()) }}
-        </span>
-
-        @switch (browserModels.availability()) {
-          @case ('downloadable') {
-            <button
-              type="button"
-              class="btn btn-primary btn-sm"
-              (click)="browserModels.download()"
-            >
-              Download the model
-            </button>
-          }
-          @case ('downloading') {
-            <progress
-              class="progress progress-primary w-28"
-              [value]="browserModels.progress() ?? 0"
-            ></progress>
-          }
+          <img src="favicon.svg" alt="Soverius AI" class="size-7" />
+          <h1 class="text-base font-semibold">browser-models</h1>
+        </a>
+        <span class="badge badge-soft badge-primary">Angular</span>
+        <!-- The same example with its tools or with A2UI Express: each has its own
+           agent (agent.ts), so the page loads again. -->
+        <div class="join" role="group" aria-label="Generative UI">
+          <a
+            class="btn join-item btn-sm"
+            [class.btn-active]="!express"
+            [href]="expressUrl(false)"
+            [attr.aria-current]="!express"
+          >
+            Tools
+          </a>
+          <a
+            class="btn join-item btn-sm"
+            [class.btn-active]="express"
+            [href]="expressUrl(true)"
+            [attr.aria-current]="express"
+          >
+            A2UI Express
+          </a>
+        </div>
+        @if (context7.enabled) {
+          <span class="badge badge-soft badge-accent">MCP · Context7</span>
         }
+
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+          <select
+            class="select select-sm w-72"
+            aria-label="Model"
+            (change)="onModelChange($event)"
+          >
+            @for (id of browserModels.modelIds; track id) {
+              <option
+                [value]="id"
+                [selected]="id === browserModels.selectedModel()"
+              >
+                {{ label(id) }}
+              </option>
+            }
+          </select>
+
+          <span
+            data-testid="model"
+            class="badge badge-soft h-auto"
+            [class]="badge(browserModels.availability())"
+          >
+            {{ browserModels.agent.engine(browserModels.selectedModel()).id }} ·
+            {{ browserModels.availability() }}
+          </span>
+          <span
+            data-testid="context"
+            class="badge badge-soft"
+            [class]="contextBadge(contextUse())"
+          >
+            {{ contextText(contextUse()) }}
+          </span>
+
+          @switch (browserModels.availability()) {
+            @case ('downloadable') {
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                (click)="browserModels.download()"
+              >
+                Download the model
+              </button>
+            }
+            @case ('downloading') {
+              <progress
+                class="progress progress-primary w-28"
+                [value]="browserModels.progress() ?? 0"
+              ></progress>
+            }
+          }
+        </div>
+      </nav>
+
+      <div class="flex flex-col gap-2 px-4 pb-3">
+        @if (browserModels.availability() === 'unavailable') {
+          <p role="alert" class="alert alert-warning alert-soft py-2 text-sm">
+            This model cannot run in this browser (no Prompt API or no WebGPU).
+            Pick another one.
+          </p>
+        }
+        @if (browserModels.error(); as error) {
+          <p role="alert" class="alert alert-error alert-soft py-2 text-sm">
+            {{ error }}
+          </p>
+        }
+        <app-models-panel />
+        <ul>
+          @for (todo of todos(); track $index) {
+            <li>{{ todo }}</li>
+          }
+        </ul>
       </div>
-    </nav>
+    </header>
 
-    <div class="flex flex-col gap-2 px-4 pb-3">
-      @if (browserModels.availability() === 'unavailable') {
-        <p role="alert" class="alert alert-warning alert-soft py-2 text-sm">
-          This model cannot run in this browser (no Prompt API or no WebGPU).
-          Pick another one.
-        </p>
+    <div class="order-last flex min-h-0 min-w-0 flex-1 flex-col">
+      @if (browserModels.ready()) {
+        <copilot-chat class="min-h-0 flex-1" [agentId]="'default'" />
       }
-      @if (browserModels.error(); as error) {
-        <p role="alert" class="alert alert-error alert-soft py-2 text-sm">
-          {{ error }}
-        </p>
-      }
-      <app-models-panel />
-      <ul>
-        @for (todo of todos(); track $index) {
-          <li>{{ todo }}</li>
-        }
-      </ul>
     </div>
-  </header>
-
-  @if (browserModels.ready()) {
-    <copilot-chat class="min-h-0 flex-1" [agentId]="'default'" />
+  </div>
+  @if (express) {
+    <soverius-express-workbench
+      class="shrink-0 border-b border-base-300 bg-base-200/70 sm:w-1/2 sm:overflow-hidden sm:border-b-0 sm:border-l"
+    />
   }
 </main>

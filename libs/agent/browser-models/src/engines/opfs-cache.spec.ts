@@ -18,6 +18,15 @@ describe('opfsCache', () => {
     expect(await cache.delete(url)).toBe(false);
   });
 
+  it('hands out a stored file with its size, which transformers.js needs to read it in one go', async () => {
+    const { root } = fakeOpfs();
+    const cache = opfsCache('test', root);
+    await cache.put('model', new Response('weights'));
+
+    const stored = await cache.match('model');
+    expect(stored?.headers.get('Content-Length')).toBe('7');
+  });
+
   it('removes a file whose download failed', async () => {
     const { files, root } = fakeOpfs();
     const cache = opfsCache('test', root);

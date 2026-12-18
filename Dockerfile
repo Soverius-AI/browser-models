@@ -10,8 +10,10 @@ ENV CI=true \
 ARG SITE_URL=https://browser-models.soverius.ai
 ENV SITE_URL=${SITE_URL}
 RUN npm install -g pnpm@11.16.0
-# The pnpmfile is part of the install: the lockfile holds its checksum.
+# The pnpmfile is part of the install: the lockfile holds its checksum. So are the patches of
+# `patchedDependencies` in pnpm-workspace.yaml.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
+COPY patches ./patches
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm nx run docs:build

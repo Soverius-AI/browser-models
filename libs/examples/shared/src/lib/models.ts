@@ -4,6 +4,7 @@ import { PromptApiEngine } from '@soverius-ai/browser-models/prompt-api';
 import { TransformersJsEngine } from '@soverius-ai/browser-models/transformers';
 import { WebLlmEngine } from '@soverius-ai/browser-models/web-llm';
 import { demoEngine } from './demo-engine';
+import { ExpressExample } from './express';
 
 /**
  * The models every example offers. The user picks one; nothing is chosen automatically.
@@ -60,9 +61,11 @@ export const modelLabels: Readonly<Record<ModelId, string>> = {
 
 /** The label of a model id, or the id itself for an unknown one. */
 export function modelLabel(modelId: string): string {
-  return Object.hasOwn(modelLabels, modelId)
-    ? modelLabels[modelId as ModelId]
-    : modelId;
+  const labels: Readonly<Record<string, string>> = {
+    ...modelLabels,
+    ...ExpressExample.modelLabels,
+  };
+  return labels[modelId] ?? modelId;
 }
 
 /** `?model=<id>` preselects a model, for example `?model=demo` in the e2e tests. */

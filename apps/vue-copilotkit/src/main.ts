@@ -1,7 +1,11 @@
 import './styles.css';
 import { createApp } from 'vue';
 import App from './app/App.vue';
-import { registerPageTools } from '@soverius-ai/example-shared';
+import {
+  ExpressWorkbench,
+  registerPageTools,
+} from '@soverius-ai/example-shared';
 
 void registerPageTools();
+ExpressWorkbench.define();
 createApp(App).mount('#root');
