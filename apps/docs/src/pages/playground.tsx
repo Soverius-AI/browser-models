@@ -198,12 +198,14 @@ async function send(
 ): Promise<void> {
   for (let attempt = 0; attempt < 50; attempt++) {
     const view = frame?.contentWindow as (Window & typeof globalThis) | null;
-    const input = [
-      ...(view?.document.querySelectorAll<
-        HTMLTextAreaElement | HTMLInputElement
-      >('textarea, #input') ?? []),
+    // Array.from, not a spread: the docs' Babel build turns `[...nodeList]` into
+    // `[].concat(nodeList)`, an array that holds the NodeList itself.
+    const input = Array.from(
+      view?.document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(
+        'textarea, #input',
+      ) ?? [],
       // A view the model drew may hold a text area of its own, above the chat box.
-    ].find(
+    ).find(
       (candidate) =>
         candidate.offsetParent &&
         !candidate.closest('[data-generative-ui-root]'),
