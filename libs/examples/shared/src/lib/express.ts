@@ -36,9 +36,17 @@ export type ExpressModelId = keyof ReturnType<
 export class ExpressExample {
   /**
    * Components the fine-tunes were not trained on. The trained prompt does not describe them:
-   * a fine-tune reads their signatures only with a request that names one.
+   * a fine-tune reads their signatures only with a request that names one. Each has the
+   * arguments the guide describes without saying what to write, in the words of the trained
+   * prompt: a fine-tune that reads only "draws a line" for route writes a path or a call.
    */
-  static readonly #UNTRAINED = ['Image', 'Map'];
+  static readonly #UNTRAINED: Readonly<Record<string, Record<string, string>>> =
+    {
+      Image: {},
+      Map: {
+        route: 'Default false. true draws a line through the markers in order',
+      },
+    };
 
   /**
    * The components of CopilotKit's standard catalog a view may have: the 17 the fine-tunes were
@@ -62,7 +70,7 @@ export class ExpressExample {
     'Form',
     'RadioGroup',
     'DateTimeInput',
-    ...ExpressExample.#UNTRAINED,
+    ...Object.keys(ExpressExample.#UNTRAINED),
   ];
 
   /**
@@ -217,13 +225,19 @@ export class ExpressExample {
     if (!modelId.startsWith('gemmaExpress')) return guide;
     const trained = (await import('./express-prompt')).default;
     const asked = typeof request === 'string' ? request : '';
-    const signatures = ExpressExample.#UNTRAINED
-      .filter((name) => new RegExp(`\\b${name}s?\\b`, 'i').test(asked))
-      .map(
-        // A signature in the guide: its line, and the indented lines about its arguments.
-        (name) =>
+    const signatures = Object.entries(ExpressExample.#UNTRAINED)
+      .filter(([name]) => new RegExp(`\\b${name}s?\\b`, 'i').test(asked))
+      .map(([name, described]) =>
+        Object.entries(described).reduce(
+          (signature, [argument, text]) =>
+            signature.replace(
+              new RegExp(`^  - ${argument}: .*$`, 'm'),
+              () => `  - ${argument}: ${text}`,
+            ),
+          // A signature in the guide: its line, and the indented lines about its arguments.
           new RegExp(`^• ${name}\\(.*\\n(?: .*\\n)*`, 'm').exec(guide)?.[0] ??
-          '',
+            '',
+        ),
       );
     const functions = '\n## Positional Function Signatures';
     return trained.replace(functions, () => signatures.join('') + functions);
