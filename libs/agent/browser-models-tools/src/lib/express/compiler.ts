@@ -164,10 +164,12 @@ export class ExpressCompiler {
    * or undefined when the error is no such slip.
    */
   mend(response: string, error: unknown): string | undefined {
-    if (!(error instanceof this.#library.A2uiCompilationError))
-      return undefined;
-    const block = error.rawContent;
-    const mended = ExpressMender.mend(block, error);
+    if (!(error instanceof Error)) return undefined;
+    // A syntax error comes with the block it is in. Any other error is about the whole answer.
+    const syntax =
+      error instanceof this.#library.A2uiCompilationError ? error : undefined;
+    const block = syntax?.rawContent ?? response;
+    const mended = ExpressMender.mend(block, syntax ?? error);
     return mended === undefined || !response.includes(block)
       ? undefined
       : response.replace(block, () => mended);

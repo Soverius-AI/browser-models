@@ -5,6 +5,11 @@ import {
 } from '@angular/core';
 import { provideCopilotKit } from '@copilotkit/angular';
 import {
+  provideGenerativeUI,
+  standardUI,
+} from '@copilotkit/angular/generative-ui';
+import { provideGenerativeUIMap } from '@copilotkit/angular/generative-ui/map';
+import {
   provideBrowserModels,
   withAgent,
   withDevtools,
@@ -15,8 +20,9 @@ import {
   modelActivitySchema,
   sandboxDesignSkill,
 } from '@soverius-ai/example-shared';
-import { agent } from './agent';
+import { agent, express } from './agent';
 import { ModelActivityView } from './model-activity';
+import { provideStandardUi } from './standard-ui';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -28,7 +34,10 @@ export const appConfig: ApplicationConfig = {
     provideCopilotKit({
       agents: { default: agent },
       // Registers the `generateSandboxedUi` tool and the sandbox renderer (JetBrains websandbox).
-      openGenerativeUI: { designSkill: sandboxDesignSkill },
+      // Not with A2UI Express: the design rules of that tool would go into every Express turn.
+      ...(!express && {
+        openGenerativeUI: { designSkill: sandboxDesignSkill },
+      }),
       renderActivityMessages: [
         {
           activityType: MODEL_ACTIVITY,
@@ -37,5 +46,15 @@ export const appConfig: ApplicationConfig = {
         },
       ],
     }),
+    // A2UI Express writes CopilotKit's standard components: it reads their catalog from the run
+    // and CopilotKit draws the views, maps with MapLibre. Without Express the model would get
+    // their guide with every run, which a small context has no room for.
+    ...(express
+      ? [
+          provideGenerativeUI({ ui: standardUI }),
+          provideGenerativeUIMap(),
+          provideStandardUi(),
+        ]
+      : []),
   ],
 };

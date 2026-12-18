@@ -35,7 +35,8 @@ export class ExpressMender {
     return (
       ExpressMender.#joined(block) ??
       ExpressMender.#withoutBracket(block, stop) ??
-      ExpressMender.#lowercased(block, stop)
+      ExpressMender.#lowercased(block, stop) ??
+      ExpressMender.#asNewView(block, stop)
     );
   }
 
@@ -108,6 +109,18 @@ export class ExpressMender {
       (match) => ExpressMender.#PYTHON[match] ?? match,
     );
     return lowercased === block ? undefined : lowercased;
+  }
+
+  /** An update of a view that is not on the page: the block is written as a new view. */
+  static #asNewView(
+    block: string,
+    { message }: CompilerStop,
+  ): string | undefined {
+    const update = /^[ \t]*surface\(\s*"([^"]*)"[^\n]*\n/m.exec(block);
+    return update &&
+      message.includes(`Surface not found for message: ${update[1]}`)
+      ? block.replace(update[0], '')
+      : undefined;
   }
 
   /** A closing bracket too many, which the compiler names with its place. */

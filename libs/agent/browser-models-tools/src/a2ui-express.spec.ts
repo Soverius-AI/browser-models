@@ -469,6 +469,19 @@ describe('A2uiExpress', () => {
     });
   });
 
+  it('draws a new view where the answer updates a view that is not on the page', async () => {
+    const agent = new Scripted([
+      aquarium.replace(
+        '<a2ui>\n',
+        '<a2ui>\nsurface("dashboard-1", update=true)\n',
+      ),
+    ]);
+    const events = await run(express(), agent, input('A card.'));
+
+    expect(agent.seen).toHaveLength(1);
+    expect(surfaces(events)['standard-ui:view-1']?.status).toBe('ready');
+  });
+
   it('takes only the statement of the rejected line from a correction that writes the block again', async () => {
     const agent = new Scripted([
       aquarium.replace(

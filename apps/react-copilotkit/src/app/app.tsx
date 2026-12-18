@@ -1,4 +1,6 @@
 import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core';
+import { standardUI } from '@copilotkit/react-core/generative-ui';
+import { loadMapLibre } from '@copilotkit/react-core/generative-ui/map';
 import { useDevtools, useModelStore } from '@soverius-ai/browser-models-react';
 import {
   ContextMeter,
@@ -21,7 +23,13 @@ import { TripPlan } from './trip-plan';
 
 // Created once: CopilotKit sets its renderers up again whenever these change.
 const agents = { default: agent };
-const openGenerativeUI = { designSkill: sandboxDesignSkill };
+// A2UI Express writes CopilotKit's standard components: it reads their catalog from the run and
+// CopilotKit draws the views; MapLibre loads in its own chunk the first time a map shows.
+// Without Express the page has the `generateSandboxedUi` tool and its sandbox renderer
+// (JetBrains websandbox). Each side leaves the other out: its guide would go into every run.
+const ui = express
+  ? { generativeUI: { ui: standardUI, map: loadMapLibre } }
+  : { openGenerativeUI: { designSkill: sandboxDesignSkill } };
 const activityRenderers = [modelActivityRenderer];
 
 export function App() {
@@ -38,8 +46,7 @@ export function App() {
     // (`selfManagedAgents` does the same but logs a license warning.)
     <CopilotKitProvider
       agents__unsafe_dev_only={agents}
-      // Registers the `generateSandboxedUi` tool and the sandbox renderer (JetBrains websandbox).
-      openGenerativeUI={openGenerativeUI}
+      {...ui}
       renderActivityMessages={activityRenderers}
     >
       <main className="flex h-full flex-col sm:flex-row" style={{ background }}>

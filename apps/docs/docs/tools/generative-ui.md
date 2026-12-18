@@ -217,13 +217,13 @@ expressAgent.use(
 );
 ```
 
-The app side is the same as for `render_ui`: give the provider the components ([2. CopilotKit](#2-copilotkit)). What a run does:
+The app side is the same as for `render_ui`: give the provider the components ([2. CopilotKit](#2-copilotkit)). A run that comes without them is a plain chat, and the model answers in prose or HTML. What a run does:
 
 - **One turn per run.** The model gets the Express guide as its system prompt and one user turn: the request, a little of the conversation, and the Express of the last two views on the page with what the user entered in them. The conversation and the client's tools do not go to the model, so use an agent without `tools`, and `compaction: false`.
 - **A new view is drawn while it is written.** `root` is the last line, so until it comes the components stand on a column.
 - **A change waits until it compiled.** A block that starts with `surface("view-1", update=true)` changes that view, all at once: a view that fails an update ends, and would take what the user entered with it.
 - **The compiler's errors go back to the model.** A rejected line goes back alone and the correction takes its place (three per answer); a block no single line is to blame for is written again (three attempts). A correction or an answer that repeats what was rejected ends the asking. After that the chat says what did not compile.
-- **Three slips never reach the model.** A model that decodes greedily repeats them when asked: text joined to a value with `+`, which Express does not have, becomes `formatString("Name: ${/name}")`; a closing bracket the compiler calls extraneous is dropped; and Python's `True`, `False` and `None` become `true`, `false` and `null`.
+- **Some slips never reach the model.** A model that decodes greedily repeats them when asked: text joined to a value with `+`, which Express does not have, becomes `formatString("Name: ${/name}")`; a closing bracket the compiler calls extraneous is dropped; Python's `True`, `False` and `None` become `true`, `false` and `null`; an update of a view that is not on the page is drawn as a new view; and where the answer to an action binds to the id of a text on the page, the text is written in its place.
 - **A submitted form is answered in its view.** The run that a form's `onSubmit` starts gets the submitted values, and adds a result to the view the form is in. In the chat the submit reads as the label of the form's button, with the values under it.
 - **Text is text.** A reply without a block is an answer in the chat; text around a block shows with it.
 
