@@ -29,7 +29,7 @@ export function generativeUiGuide(
   adapterInstructions: string | undefined,
 ): string {
   const parts = [
-    adapterInstructions,
+    adapterInstructions && StyleProps.namedOnce(adapterInstructions),
     manifest.instructions,
     `Write the props of a component on the component itself, next to "id" and "component", not in a "props" object. For example: ${
       'Title' in manifest.components
@@ -118,6 +118,78 @@ export class GenerativeUiSkill implements LocalToolSource {
 
   async tools(): Promise<readonly LocalTool[]> {
     return this.#tool ? [this.#tool] : [];
+  }
+}
+
+/**
+ * The layout and style props of the standard components. The adapter lists them with all their
+ * values on every component that takes them: 12,000 of the 32,000 characters the standard
+ * catalog's components take in the guide, too many for a model like Gemini Nano.
+ */
+class StyleProps {
+  static readonly #names = new Set([
+    'align',
+    'justify',
+    'wrap',
+    'gap',
+    'rowGap',
+    'columnGap',
+    'padding',
+    'background',
+    'border',
+    'borderColor',
+    'radius',
+    'width',
+    'height',
+    'minWidth',
+    'maxWidth',
+    'minHeight',
+    'maxHeight',
+    'flex',
+    'weight',
+    'aspectRatio',
+    'scrollable',
+    'clip',
+    'shadow',
+    'inline',
+    'role',
+    'flush',
+    'minSize',
+    'maxSize',
+    'disableAutoSpacing',
+  ]);
+  /** A component in the adapter's guide: `- Name(prop?: type, …). Description`. */
+  static readonly #component = /^- ([A-Z]\w*)\((.*?)\)\.( .*)?$/;
+  /** The comma between two props, not one inside a type. */
+  static readonly #nextProp = /, (?=@?\w+\??: )/;
+
+  /**
+   * The adapter's guide with the optional style props named once, under "### Components",
+   * instead of on every component with all their values.
+   */
+  static namedOnce(instructions: string): string {
+    const named = new Set<string>();
+    const lines = instructions.split('\n').map((line) => {
+      const component = StyleProps.#component.exec(line);
+      if (!component) return line;
+      const [, name, props = '', description = ''] = component;
+      const kept = props.split(StyleProps.#nextProp).filter((prop) => {
+        const style = /^(\w+)\?:/.exec(prop)?.[1];
+        if (style === undefined || !StyleProps.#names.has(style))
+          return prop !== '';
+        named.add(style);
+        return false;
+      });
+      return `- ${name}(${kept.join(', ')}).${description}`;
+    });
+    const heading = lines.indexOf('### Components');
+    if (named.size === 0 || heading === -1) return instructions;
+    lines.splice(
+      heading + 1,
+      0,
+      `Layout components also take optional style props: ${[...named].join(', ')}. Leave them out unless the user asks for a look.`,
+    );
+    return lines.join('\n');
   }
 }
 

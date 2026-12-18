@@ -12,7 +12,8 @@
     "start:angular": "nx run angular-copilotkit:serve",
     "start:react": "nx run react-copilotkit:serve",
     "start:vue": "nx run vue-copilotkit:serve",
-    "start:examples": "nx run-many -t serve -p engine-chat agent-chat docs-assistant vanilla-agui angular-copilotkit react-copilotkit vue-copilotkit --parallel=7"
+    "start:a2ui": "nx run a2ui-copilotkit:serve",
+    "start:examples": "nx run-many -t serve -p engine-chat agent-chat docs-assistant vanilla-agui angular-copilotkit react-copilotkit vue-copilotkit a2ui-copilotkit --parallel=8"
   },
   "private": true,
   "devDependencies": {

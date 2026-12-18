@@ -5,12 +5,6 @@ import {
 } from '@angular/core';
 import { provideCopilotKit } from '@copilotkit/angular';
 import {
-  provideGenerativeUI,
-  standardUI,
-} from '@copilotkit/angular/generative-ui';
-import { provideGenerativeUIChart } from '@copilotkit/angular/generative-ui/chart';
-import { provideGenerativeUIMap } from '@copilotkit/angular/generative-ui/map';
-import {
   provideBrowserModels,
   withAgent,
   withDevtools,
@@ -23,7 +17,6 @@ import {
 } from '@soverius-ai/example-shared';
 import { agent } from './agent';
 import { ModelActivityView } from './model-activity';
-import { provideStandardUi } from './standard-ui';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -44,11 +37,5 @@ export const appConfig: ApplicationConfig = {
         },
       ],
     }),
-    // Generative UI: the model draws all of CopilotKit's standard components; charts with
-    // Chart.js, maps with MapLibre.
-    provideGenerativeUI({ ui: standardUI }),
-    provideGenerativeUIChart(),
-    provideGenerativeUIMap(),
-    provideStandardUi(),
   ],
 };

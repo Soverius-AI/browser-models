@@ -15,12 +15,14 @@ const page = {
   jsExpressions: ['init()', 'done()'],
 };
 
-/** An agent that replays a list of events. */
+/** An agent that records its input and replays a list of events. */
 class Scripted extends AbstractAgent {
+  seen: RunAgentInput | undefined;
   constructor(private readonly events: BaseEvent[]) {
     super();
   }
-  run(): Observable<BaseEvent> {
+  run(input: RunAgentInput): Observable<BaseEvent> {
+    this.seen = input;
     return from(this.events);
   }
 }
@@ -219,6 +221,42 @@ describe('OpenGenerativeUi', () => {
       at: 1000,
       event: { type: EventType.TOOL_CALL_END },
     });
+  });
+
+  it('gives the model a short description of the sandbox tool', async () => {
+    const tool = (name: string, description: string) => ({
+      name,
+      description,
+      parameters: {},
+    });
+    const agent = new Scripted([]);
+    await lastValueFrom(
+      new OpenGenerativeUi()
+        .run(
+          {
+            threadId: 't',
+            runId: 'r',
+            messages: [],
+            tools: [
+              tool(
+                'generateSandboxedUi',
+                'PARAMETER ORDER IS CRITICAL — generate parameters in exactly this order',
+              ),
+              tool('getWeather', 'Gets the weather.'),
+            ],
+            context: [],
+            state: {},
+            forwardedProps: {},
+          },
+          agent,
+        )
+        .pipe(toArray()),
+    );
+
+    const [sandbox, weather] = agent.seen?.tools ?? [];
+    expect(sandbox?.description).toMatch(/^Shows a small web page you write/);
+    expect(sandbox?.description).not.toContain('PARAMETER ORDER');
+    expect(weather?.description).toBe('Gets the weather.');
   });
 
   it('leaves other tool calls and events alone', async () => {

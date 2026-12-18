@@ -69,6 +69,8 @@ interface WrittenCall {
  * - Before every model call the compaction may cut the chat to fit the model's context (see
  *   Compaction).
  * - A frontend tool call ends the run: the client runs it and starts a follow-up run.
+ * - A run that ends on a call that could not be repaired, the model silent after its error,
+ *   ends with the error as a text message: the call was taken back, so nothing else shows.
  * - Without `tools` the run is one model call with text and thinking only.
  */
 export class AgentRun {
@@ -133,6 +135,8 @@ export class AgentRun {
     yield* this.#loadModel();
     signal.throwIfAborted();
 
+    // The error of the latest call that could not be repaired, until the model answers it.
+    let failed: string | undefined;
     for (let step = 0; step < (tools?.maxSteps ?? 1); step++) {
       const prompt = yield* this.#compact(chat);
       const reply = new ReplyStream(tools, this.#open);
@@ -154,13 +158,22 @@ export class AgentRun {
       yield* reply.events(parser.end());
       if (message.content) {
         yield { type: EventType.TEXT_MESSAGE_END, messageId: message.id };
+        failed = undefined;
       }
       this.#lastCall = usage && {
         tokens: usage.totalTokens,
         characters: characters(prompt) + reply.written.length,
       };
+      if (usage)
+        yield custom('soverius.context', {
+          tokens: usage.totalTokens,
+          contextWindowSize: engine.contextWindowSize,
+        });
 
-      if (!tools || reply.calls.length === 0) return;
+      if (!tools || reply.calls.length === 0) {
+        yield* this.#failure(failed);
+        return;
+      }
 
       const assistantTurn: string[] = message.content ? [message.content] : [];
       const results: string[] = [];
@@ -185,8 +198,10 @@ export class AgentRun {
           // Tell the model what was wrong and let it try again in the next step.
           assistantTurn.push(OutputParser.toolCall(raw));
           results.push(toolResultBlock('error', repaired.error));
+          failed = repaired.error;
           continue;
         }
+        failed = undefined;
 
         const { call, steps } = repaired;
         const toolCallId = streamed?.id ?? crypto.randomUUID();
@@ -250,6 +265,29 @@ export class AgentRun {
         { role: 'user', content: results.join('\n') },
       );
     }
+    yield* this.#failure(failed);
+  }
+
+  /** The error of a call nothing answered, as a text message for the user. */
+  *#failure(error: string | undefined): Generator<AgUiEvent> {
+    if (error === undefined) return;
+    const message = {
+      id: crypto.randomUUID(),
+      role: 'assistant' as const,
+      content: `The tool call failed. ${error}`,
+    };
+    this.#produced.push(message);
+    yield {
+      type: EventType.TEXT_MESSAGE_START,
+      messageId: message.id,
+      role: 'assistant',
+    };
+    yield {
+      type: EventType.TEXT_MESSAGE_CONTENT,
+      messageId: message.id,
+      delta: message.content,
+    };
+    yield { type: EventType.TEXT_MESSAGE_END, messageId: message.id };
   }
 
   /**

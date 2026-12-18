@@ -32,6 +32,46 @@ export const viennaMap = surface([
   },
 ]);
 
+/** "sign-up": a form in a Card: a name field, a country select and a submit button. */
+export const signUpForm = surface([
+  { id: 'root', component: 'Card', children: ['title', 'form'] },
+  { id: 'title', component: 'Title', text: 'Create your account' },
+  {
+    id: 'form',
+    component: 'Form',
+    children: ['name', 'country', 'submit'],
+    onSubmit: {
+      event: {
+        name: 'signUp',
+        context: {
+          name: { '@path': '/name' },
+          country: { '@path': '/country' },
+        },
+      },
+    },
+  },
+  {
+    id: 'name',
+    component: 'TextField',
+    label: 'Name',
+    value: { '@path': '/name' },
+  },
+  {
+    id: 'country',
+    component: 'Select',
+    label: 'Country',
+    options: ['Austria', 'Germany', 'Switzerland'],
+    value: { '@path': '/country' },
+  },
+  {
+    id: 'submit',
+    component: 'Button',
+    label: 'Sign up',
+    variant: 'primary',
+    submit: true,
+  },
+]);
+
 /** "sales": a titled bar chart. */
 export const salesChart = surface([
   { id: 'root', component: 'Column', children: ['title', 'chart'] },

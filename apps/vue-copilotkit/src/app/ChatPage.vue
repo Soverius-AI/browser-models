@@ -2,14 +2,15 @@
 import { CopilotChat } from '@copilotkit/vue';
 import { useDevtools, useModelStore } from '@soverius-ai/browser-models-vue';
 import {
+  ContextMeter,
   devtoolsFromUrl,
   ExpressExample,
   ExpressWorkbench,
   modelLabel,
   statusBadge,
 } from '@soverius-ai/example-shared';
-import { ref } from 'vue';
-import { agent, context7, express, models } from './agent';
+import { onUnmounted, ref, shallowRef } from 'vue';
+import { agent, context7, contextMeter, express, models } from './agent';
 import BackgroundTool from './BackgroundTool.vue';
 import TodoManager from './copilotkit-docs/TodoManager.vue';
 import WeatherTool from './copilotkit-docs/WeatherTool.vue';
@@ -18,6 +19,10 @@ import ModelsPanel from './ModelsPanel.vue';
 import TripPlan from './TripPlan.vue';
 
 const state = useModelStore(models);
+const contextUse = shallowRef(contextMeter.getState());
+onUnmounted(
+  contextMeter.subscribe(() => (contextUse.value = contextMeter.getState())),
+);
 const background = ref('');
 const baseUrl = import.meta.env.BASE_URL;
 useDevtools(agent, import.meta.env.DEV || devtoolsFromUrl());
@@ -47,7 +52,7 @@ function onModelChange(event: Event): void {
             <h1 class="text-base font-semibold">browser-models</h1>
           </a>
           <span class="badge badge-soft badge-primary">Vue</span>
-          <!-- The same example with the `render_ui` tool or with A2UI Express: each has its own
+          <!-- The same example with its tools or with A2UI Express: each has its own
              agent (agent.ts), so the page loads again. -->
           <div class="join" role="group" aria-label="Generative UI">
             <a
@@ -69,6 +74,13 @@ function onModelChange(event: Event): void {
           </div>
           <span v-if="context7.enabled" class="badge badge-soft badge-accent">
             MCP · Context7
+          </span>
+          <span
+            data-testid="context"
+            class="badge badge-soft"
+            :class="ContextMeter.badge(contextUse)"
+          >
+            {{ ContextMeter.text(contextUse) }}
           </span>
 
           <div class="ml-auto flex flex-wrap items-center gap-2">

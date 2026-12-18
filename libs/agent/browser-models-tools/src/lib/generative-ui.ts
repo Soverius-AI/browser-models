@@ -57,9 +57,15 @@ export interface GenerativeUiOptions {
    * Where the model reads the A2UI guide. `'context'` (default): in the system prompt, with
    * every run. `'skill'`: in {@link GenerativeUi.skill}, a tool the model calls before it shows
    * UI; the prompt keeps one line. Give the skill to `ToolCalling`, or the model never reads it.
+   *
+   * A function picks it for each run, for example by the model: the skill for one with a small
+   * context, the guide in the prompt for one that skips the skill once the chat grows.
    */
-  readonly guide?: 'context' | 'skill';
+  readonly guide?: GuideMode | ((input: RunAgentInput) => GuideMode);
 }
+
+/** Where the model reads the A2UI guide: see {@link GenerativeUiOptions.guide}. */
+export type GuideMode = 'context' | 'skill';
 
 /**
  * CopilotKit 2.0's generative UI (A2UI) for an agent that runs in the browser: the standard
@@ -134,7 +140,7 @@ export class GenerativeUi extends Middleware {
       // send it to the guide first.
       const again = `call ${GENERATIVE_UI_RENDER_TOOL} again with the fixed messages`;
       const next =
-        this.#guide === 'skill' && this.#components
+        this.#mode === 'skill' && this.#components
           ? `Call ${GENERATIVE_UI_SKILL} to read how to write the messages, then ${again}`
           : again.replace(/^./, (first) => first.toUpperCase());
       return `${reported.join('; ')} ${next}`;
@@ -174,11 +180,13 @@ export class GenerativeUi extends Middleware {
     | { readonly components: ReadonlySet<string>; readonly how: string }
     | undefined;
 
-  readonly #guide: 'context' | 'skill';
+  readonly #guide: NonNullable<GenerativeUiOptions['guide']>;
+  /** Where the latest run put the guide. */
+  #mode: GuideMode = 'context';
 
   /**
    * The A2UI guide as a skill, for `ToolCalling`'s `localTools`, with `guide: 'skill'`. It
-   * offers its tool only in runs with components.
+   * offers its tool only in runs with components and the guide in the skill.
    */
   readonly skill = new GenerativeUiSkill();
 
@@ -199,9 +207,11 @@ export class GenerativeUi extends Middleware {
   ): ReturnType<Middleware['run']> {
     const encoder = this.#encoder(input.threadId);
     encoder.read(input);
-    const plan = planRun(input, this.#guide);
+    this.#mode =
+      typeof this.#guide === 'function' ? this.#guide(input) : this.#guide;
+    const plan = planRun(input, this.#mode);
     this.#repair = plan.repair;
-    this.skill.set(this.#guide === 'skill' ? plan.guide : undefined);
+    this.skill.set(this.#mode === 'skill' ? plan.guide : undefined);
     this.#components = plan.repair &&
       plan.guide && {
         components: new Set(plan.repair.types.keys()),
@@ -253,10 +263,7 @@ interface RunPlan {
  * The setup of one run. Without components in the envelope the run gets no tool and no guide;
  * the producer still turns backend tool results (`{ "standard-ui": [messages] }`) into surfaces.
  */
-function planRun(
-  input: RunAgentInput,
-  guideMode: 'context' | 'skill',
-): RunPlan {
+function planRun(input: RunAgentInput, guideMode: GuideMode): RunPlan {
   const surfaceTargets = new Map<string, string>();
   const targetIds = new Set<string>();
   const envelope = readCopilotKitUIEnvelope(input.forwardedProps);
@@ -670,6 +677,8 @@ const REPAIR_ROUNDS = 3;
  *
  * - A message without `"version"` gets A2UI's version: there is only one.
  * - A `createSurface` without `"surfaceId"` gets the call's: the surface is the call's anyway.
+ * - A child named in an object (`{ "componentId": "title" }`) is its id, and a `children`
+ *   string is a list of ids.
  * - A child written inline in `children` or `child` moves into the list of components, and a
  *   component written inside `"component": {…}` comes out of it. A component written as a
  *   message of its own (a bracket closed too early) joins the components before it.
@@ -896,6 +905,9 @@ function hoistChildren(components: readonly unknown[]): unknown[] {
     const inline: [unknown, string][] = [];
     const refer = (child: unknown, index: number): unknown => {
       const inner = unwrapped(child);
+      // Gemma 4 E4B names a child in an object: `{ "componentId": "title" }` is the id "title".
+      if (inner && inner['component'] === undefined && !('path' in inner))
+        return asString(inner['id']) ?? asString(inner['componentId']) ?? child;
       if (!inner || typeof inner['component'] !== 'string') return child;
       const childId =
         asString(inner['id']) ??
@@ -907,8 +919,13 @@ function hoistChildren(components: readonly unknown[]): unknown[] {
     // Gemma 4 writes a component again, changed, further on: the first one stays.
     if (seen.has(id)) return id;
     seen.add(id);
-    // A list in the list: `"children": [a, [b, c]]`.
-    const children = asArray(value['children'])?.flat(Infinity);
+    // A list in the list: `"children": [a, [b, c]]`. A list as one string: `"title, name"`.
+    const written = value['children'];
+    const children = (
+      typeof written === 'string'
+        ? written.split(/[\s,]+/).filter((id) => id)
+        : asArray(written)
+    )?.flat(Infinity);
     list.push({
       ...(asString(value['id']) === undefined ? rest : value),
       id,

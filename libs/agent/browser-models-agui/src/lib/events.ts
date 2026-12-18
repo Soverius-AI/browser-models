@@ -26,8 +26,20 @@ export interface ToolSourceError {
   readonly message: string;
 }
 
+/**
+ * Value of `soverius.context`, after every model call: how much of the model's context the
+ * conversation takes, as the engine counted it.
+ */
+export interface ContextUse {
+  /** The prompt and the reply of the call, in tokens. */
+  readonly tokens: number;
+  /** What the model's context holds; undefined when the engine does not know. */
+  readonly contextWindowSize: number | undefined;
+}
+
 /** The value of each `CUSTOM` event the agent sends, by name. */
 export interface CustomEvents {
+  readonly 'soverius.context': ContextUse;
   readonly 'soverius.compaction': CompactionStatus;
   readonly 'soverius.tool_repair': ToolRepair;
   readonly 'soverius.tool_source_error': ToolSourceError;
@@ -47,6 +59,11 @@ export interface CustomEvents {
  * ```
  */
 export class AgentEvents {
+  /** The value of `soverius.context`. */
+  static context(event: BaseEvent): ContextUse | undefined {
+    return AgentEvents.custom(event, 'soverius.context');
+  }
+
   /** The value of `soverius.compaction`. */
   static compaction(event: BaseEvent): CompactionStatus | undefined {
     return AgentEvents.custom(event, 'soverius.compaction');

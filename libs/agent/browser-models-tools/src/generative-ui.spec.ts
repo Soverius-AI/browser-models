@@ -255,6 +255,37 @@ describe('GenerativeUi', () => {
     );
   });
 
+  it('names the style props once, not on every component', async () => {
+    const box = {
+      component: () => null,
+      description: 'A flex container.',
+      props: z.object({
+        children: z.array(z.string()).optional(),
+        direction: z.enum(['col', 'row']).optional(),
+        gap: z.number().optional(),
+        borderColor: z.enum(['default', 'subtle', 'strong']).optional(),
+      }),
+    };
+    const styled = createGenerativeUI({
+      id: 'test/styled@1',
+      components: { Map: map, Box: box, Row: box },
+    });
+    const { seen } = await run(
+      new GenerativeUi(),
+      input(withUi('tool', styled)),
+      [started, finished] as BaseEvent[],
+    );
+
+    const guide = seen?.context.at(-1)?.value ?? '';
+    expect(guide).toContain(
+      '### Components\nLayout components also take optional style props: gap, borderColor.',
+    );
+    expect(guide).toContain(
+      '- Box(children?: string[], direction?: "col" | "row"). A flex container.',
+    );
+    expect(guide).not.toContain('"subtle"');
+  });
+
   it('points the model to render_ui over generateSandboxedUi when the page offers both', async () => {
     const sandbox = {
       name: 'generateSandboxedUi',
@@ -564,6 +595,47 @@ describe('GenerativeUi', () => {
     expect(drawnMarkers(out, 'root_0')).toEqual(['Vienna']);
   });
 
+  it('reads a child named in an object, or a list written as a string, as ids', async () => {
+    // Gemma 4 E4B, asked for a sign-up card: "children" of `{ "componentId": … }` objects.
+    const markers = vienna.messages[0]?.createSurface.components[0]?.markers;
+    const map = (id: string) => ({ id, component: 'Map', markers });
+    const call = JSON.stringify({
+      messages: [
+        {
+          createSurface: {
+            catalogId: 'test/layout@1',
+            components: [
+              {
+                id: 'root',
+                component: 'Column',
+                children: [{ componentId: 'a' }, { id: 'side' }],
+              },
+              { id: 'side', component: 'Column', children: 'b, c' },
+              map('a'),
+              map('b'),
+              map('c'),
+            ],
+          },
+        },
+      ],
+    });
+    const { events: out } = await run(
+      new GenerativeUi(),
+      input(withUi('tool', layout)),
+      [started, ...renderCall(call), end(), finished] as BaseEvent[],
+    );
+
+    expect(results(out)).toMatchObject([{ status: 'rendered' }]);
+    expect(
+      activities(out)
+        .flatMap(({ patch }) => patch ?? [])
+        .find(({ path }) => path === '/document/components')?.value,
+    ).toMatchObject({
+      root: { props: { children: ['a', 'side'] } },
+      side: { props: { children: ['b', 'c'] } },
+    });
+  });
+
   it('draws a layout that a model wrote again inside itself', async () => {
     // Gemma 4 E4B, late in a long call: '"children:",' and then the list once more, changed.
     const markers = vienna.messages[0]?.createSurface.components[0]?.markers;
@@ -721,6 +793,25 @@ describe('GenerativeUi', () => {
 
       expect(await middleware.skill.tools()).toEqual([]);
     });
+  });
+
+  it('picks where the guide goes for each run', async () => {
+    const middleware = new GenerativeUi({
+      guide: ({ forwardedProps }) =>
+        forwardedProps.small ? 'skill' : 'context',
+    });
+    const prompt = async (small: boolean) => {
+      const { seen } = await run(middleware, input({ ...withUi(), small }), [
+        started,
+        finished,
+      ] as BaseEvent[]);
+      return seen?.context.at(-1)?.value ?? '';
+    };
+
+    expect(await prompt(true)).toMatch(/^You can show UI .* first call ui/);
+    expect(await middleware.skill.tools()).toHaveLength(1);
+    expect(await prompt(false)).toContain('Map(');
+    expect(await middleware.skill.tools()).toEqual([]);
   });
 
   it('offers no skill with the guide in the prompt', async () => {

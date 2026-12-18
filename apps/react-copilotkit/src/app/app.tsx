@@ -1,8 +1,7 @@
 import { CopilotChat, CopilotKitProvider } from '@copilotkit/react-core';
-import { standardUI } from '@copilotkit/react-core/generative-ui';
-import { loadMapLibre } from '@copilotkit/react-core/generative-ui/map';
 import { useDevtools, useModelStore } from '@soverius-ai/browser-models-react';
 import {
+  ContextMeter,
   devtoolsFromUrl,
   ExpressExample,
   ExpressWorkbench,
@@ -10,8 +9,8 @@ import {
   sandboxDesignSkill,
   statusBadge,
 } from '@soverius-ai/example-shared';
-import { createElement, useState } from 'react';
-import { agent, context7, express, models } from './agent';
+import { createElement, useState, useSyncExternalStore } from 'react';
+import { agent, context7, contextMeter, express, models } from './agent';
 import { BackgroundTool } from './background-tool';
 import { TodoManager } from './copilotkit-docs/todo-manager';
 import { WeatherWidget } from './copilotkit-docs/weather-widget';
@@ -24,12 +23,13 @@ import { TripPlan } from './trip-plan';
 const agents = { default: agent };
 const openGenerativeUI = { designSkill: sandboxDesignSkill };
 const activityRenderers = [modelActivityRenderer];
-// Generative UI: the model draws all of CopilotKit's standard components. MapLibre loads in its
-// own chunk the first time a map shows.
-const generativeUI = { ui: standardUI, map: loadMapLibre };
 
 export function App() {
   const state = useModelStore(models);
+  const contextUse = useSyncExternalStore(
+    contextMeter.subscribe,
+    contextMeter.getState,
+  );
   const [background, setBackground] = useState('');
   useDevtools(agent, import.meta.env.DEV || devtoolsFromUrl());
 
@@ -40,7 +40,6 @@ export function App() {
       agents__unsafe_dev_only={agents}
       // Registers the `generateSandboxedUi` tool and the sandbox renderer (JetBrains websandbox).
       openGenerativeUI={openGenerativeUI}
-      generativeUI={generativeUI}
       renderActivityMessages={activityRenderers}
     >
       <main className="flex h-full flex-col sm:flex-row" style={{ background }}>
@@ -63,7 +62,7 @@ export function App() {
                 <h1 className="text-base font-semibold">browser-models</h1>
               </a>
               <span className="badge badge-soft badge-primary">React</span>
-              {/* The same example with the `render_ui` tool or with A2UI Express: each has its
+              {/* The same example with its tools or with A2UI Express: each has its
                 own agent (agent.ts), so the page loads again. */}
               <div className="join" role="group" aria-label="Generative UI">
                 <a
@@ -109,6 +108,12 @@ export function App() {
                 >
                   {models.agent.engine(state.selectedModel).id} ·{' '}
                   {state.availability}
+                </span>
+                <span
+                  data-testid="context"
+                  className={`badge badge-soft ${ContextMeter.badge(contextUse)}`}
+                >
+                  {ContextMeter.text(contextUse)}
                 </span>
 
                 {state.availability === 'downloadable' && (

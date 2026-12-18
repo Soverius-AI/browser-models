@@ -1,6 +1,6 @@
 import type { Engine, GenerateRequest } from '@soverius-ai/browser-models';
 import { tipCalculator, type SandboxDemo } from './sandbox-demos';
-import { salesChart, viennaMap } from './widgets';
+import { salesChart, signUpForm, viennaMap } from './widgets';
 
 /**
  * A tiny scripted engine for trying the example without a real model, and for the e2e test.
@@ -11,8 +11,8 @@ import { salesChart, viennaMap } from './widgets';
  * "think" → thinking in <think> tags, then an answer,
  * "search the docs for <x>" or "how do I <x>" → searchDocs, then an answer and showDocsPage
  * (the docs assistant),
- * "map", "sales" or "chart" → render_ui (CopilotKit's generative UI: A2UI components, here a
- * Map and a Chart, drawn by CopilotKit in the chat),
+ * "map", "sales", "chart" or "sign-up" → render_ui (CopilotKit's generative UI: A2UI components,
+ * here a Map, a Chart and a form, drawn by CopilotKit in the chat),
  * "calculator" → generateSandboxedUi (CopilotKit's Open Generative UI: the model writes HTML,
  * CSS and JavaScript, shown in a sandboxed iframe),
  * "docs for <library>" or "context7 <library>" → context7__resolve-library-id, then
@@ -97,6 +97,8 @@ async function* script({
     yield* toolCall(signal, 'render_ui', viennaMap, 30);
   } else if (/\bsales\b|chart/i.test(last)) {
     yield* toolCall(signal, 'render_ui', salesChart, 30);
+  } else if (/\bsign-?up\b/i.test(last)) {
+    yield* toolCall(signal, 'render_ui', signUpForm, 30);
   } else if (/calculator/i.test(last)) {
     yield* toolCall(signal, 'generateSandboxedUi', tipCalculator, 30);
   } else if (/trip/i.test(last)) {

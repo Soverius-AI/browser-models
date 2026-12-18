@@ -3,8 +3,11 @@ import { collect, describeEngineContract } from '../testing/engine-contract.ts';
 import { FakeModel } from '../testing/fake-model.ts';
 import { PromptApiEngine, type LanguageModelApi } from './prompt-api.ts';
 
-/** A stand-in for the browser's LanguageModel that records what it was given. */
-function fakeLanguageModel(model = new FakeModel()) {
+/**
+ * A stand-in for the browser's LanguageModel that records what it was given. Like the browser,
+ * it holds the model in memory while any session is open. A token is four characters.
+ */
+function fakeLanguageModel(model = new FakeModel(), contextWindow = 9216) {
   model.downloaded = true;
   const calls = {
     initialPrompts: [] as LanguageModelCreateOptions['initialPrompts'][],
@@ -12,8 +15,10 @@ function fakeLanguageModel(model = new FakeModel()) {
     prompts: [] as LanguageModelPrompt[],
     constraints: [] as unknown[],
     samplingModes: [] as unknown[],
+    monitors: 0,
     destroyed: 0,
   };
+  let open = 0;
   const api: LanguageModelApi = {
     availability: async (options) => {
       calls.expectations.push(options);
@@ -30,15 +35,20 @@ function fakeLanguageModel(model = new FakeModel()) {
       const monitor = Object.assign(new EventTarget(), {
         ondownloadprogress: null,
       });
+      if (options?.monitor) calls.monitors++;
       options?.monitor?.(monitor);
-      await model.load((loaded) =>
-        monitor.dispatchEvent(
-          Object.assign(new Event('downloadprogress'), { loaded }),
-        ),
-      );
+      if (open === 0)
+        await model.load((loaded) =>
+          monitor.dispatchEvent(
+            Object.assign(new Event('downloadprogress'), { loaded }),
+          ),
+        );
+      open++;
       return {
-        contextWindow: 9216,
+        contextWindow,
         contextUsage: 42,
+        measureContextUsage: async (input: string) =>
+          Math.ceil(input.length / 4),
         promptStreaming(input, promptOptions) {
           calls.prompts.push(input);
           calls.constraints.push(promptOptions?.responseConstraint);
@@ -55,7 +65,7 @@ function fakeLanguageModel(model = new FakeModel()) {
         destroy: () => {
           calls.destroyed++;
           model.stop();
-          model.free();
+          if (--open === 0) model.free();
         },
       } as LanguageModel;
     },
@@ -94,6 +104,56 @@ describe('PromptApiEngine', () => {
 
   it('is unavailable when the browser has no Prompt API', async () => {
     expect(await new PromptApiEngine().availability()).toBe('unavailable');
+  });
+
+  it('knows the context size once loaded', async () => {
+    const { api } = fakeLanguageModel();
+    const engine = new PromptApiEngine({ languageModel: api });
+    expect(engine.contextWindowSize).toBeUndefined();
+
+    await engine.load();
+
+    expect(engine.contextWindowSize).toBe(9216);
+  });
+
+  it('rejects a prompt larger than the context before a session gets it', async () => {
+    const { api, calls } = fakeLanguageModel(new FakeModel(), 100);
+    const engine = new PromptApiEngine({ languageModel: api });
+    await engine.load();
+
+    const messages: ChatMessage[] = [
+      { role: 'system', content: 'x'.repeat(800) },
+      { role: 'user', content: 'Hi' },
+    ];
+
+    await expect(collect(engine.generate({ messages }))).rejects.toThrow(
+      /needs about 201 tokens, but the browser's model has room for 100 more/,
+    );
+    expect(calls.initialPrompts).toEqual([undefined]); // only the session of load()
+  });
+
+  it('counts only the new message against a kept session', async () => {
+    const { api, calls } = fakeLanguageModel(new FakeModel(), 100);
+    const engine = new PromptApiEngine({ languageModel: api });
+    await engine.load();
+    const first: ChatMessage[] = [{ role: 'user', content: 'Hi' }];
+    await collect(engine.generate({ messages: first }));
+
+    // Each kept session holds 42 tokens: 58 are left for the next message.
+    const next = (
+      before: readonly ChatMessage[],
+      content: string,
+    ): ChatMessage[] => [
+      ...before,
+      { role: 'assistant', content: 'Hello' },
+      { role: 'user', content },
+    ];
+    const second = next(first, 'y'.repeat(232)); // 58 tokens
+    await collect(engine.generate({ messages: second }));
+    await expect(
+      collect(engine.generate({ messages: next(second, 'z'.repeat(236)) })),
+    ).rejects.toThrow(/needs about 59 tokens/);
+    expect(calls.prompts).toEqual(['Hi', 'y'.repeat(232)]);
   });
 
   it('knows the context size from its first session on', async () => {
@@ -181,10 +241,10 @@ describe('PromptApiEngine', () => {
     expect(calls.constraints).toEqual([constraint]);
   });
 
-  it('skips loading when the model is already installed', async () => {
+  it('downloads nothing when the model is already installed', async () => {
     const { api, calls } = fakeLanguageModel();
     await new PromptApiEngine({ languageModel: api }).load();
-    expect(calls.initialPrompts).toHaveLength(0);
+    expect(calls.monitors).toBe(0);
   });
 
   it('destroys the kept session on unload', async () => {

@@ -16,7 +16,7 @@
           <h1 class="text-base font-semibold">browser-models</h1>
         </a>
         <span class="badge badge-soft badge-primary">Angular</span>
-        <!-- The same example with the `render_ui` tool or with A2UI Express: each has its own
+        <!-- The same example with its tools or with A2UI Express: each has its own
            agent (agent.ts), so the page loads again. -->
         <div class="join" role="group" aria-label="Generative UI">
           <a
@@ -63,6 +63,13 @@
           >
             {{ browserModels.agent.engine(browserModels.selectedModel()).id }} ·
             {{ browserModels.availability() }}
+          </span>
+          <span
+            data-testid="context"
+            class="badge badge-soft"
+            [class]="contextBadge(contextUse())"
+          >
+            {{ contextText(contextUse()) }}
           </span>
 
           @switch (browserModels.availability()) {
